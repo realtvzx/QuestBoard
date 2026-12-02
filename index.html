@@ -95,12 +95,13 @@ dialog::backdrop{background:rgba(10,12,30,.5)}
 <dialog id="dlg"><div class="dh"><b>Connect Canvas</b><button class="x" id="cvx" aria-label="Close">×</button></div>
 <div class="form" style="grid-template-columns:1fr">
  <label class="meta" for="cu">Canvas URL</label><input id="cu" placeholder="https://yourschool.instructure.com" autocomplete="off" spellcheck="false">
+ <label class="meta" for="cp">Proxy URL (only if Canvas blocks the browser)</label><input id="cp" placeholder="https://questboard-proxy.you.workers.dev" autocomplete="off" spellcheck="false">
  <label class="meta" for="ct">Access token</label><input id="ct" type="password" placeholder="Paste your token" autocomplete="off">
  <button class="go" id="cvgo">Connect and sync</button>
  <button class="x" id="cvoff" hidden style="color:var(--bad);font-size:14px">Disconnect</button>
  <div id="cvs" class="meta" role="status" aria-live="polite"></div>
 </div>
-<p class="meta">To get a token in Canvas, open Account, then Settings, then New Access Token. It stays in this browser and is only sent to your Canvas URL. While this tab is open, it syncs every minute.</p></dialog>
+<p class="meta">To get a token in Canvas, open Account, then Settings, then New Access Token. It stays in this browser and is only sent to your Canvas URL, or to your proxy if you add one. While this tab is open, it syncs every minute.</p></dialog>
 <div id="toast" role="status"></div>
 <script>
 const $=s=>document.querySelector(s),KEY="questboard-v1";
@@ -171,7 +172,7 @@ function fillSel(){$("#nc").innerHTML=COURSES.map(c=>`<option value="${c.id}">${
 const PAL=["#6c4cff","#12a87a","#f09a1a","#e8446a","#0f9fd8","#8a5cf6","#d6489f","#4b8f29"];
 function stat(m,bad){const e=$("#cvs");e.textContent=m;e.style.color=bad?"var(--bad)":"var(--mut)"}
 function label(){$("#cv").textContent=S.canvas?(S.off?"Canvas · retrying":"Canvas · "+(S.canvas.at||"connecting")):"Connect Canvas"}
-function openDlg(){$("#cu").value=S.canvas?S.canvas.url:"";$("#ct").value=S.canvas?S.canvas.token:"";$("#cvoff").hidden=!S.canvas;stat(S.canvas?"Connected":"Not connected");$("#dlg").showModal()}
+function openDlg(){$("#cu").value=S.canvas?S.canvas.url:"";$("#cp").value=S.canvas&&S.canvas.proxy||"";$("#ct").value=S.canvas?S.canvas.token:"";$("#cvoff").hidden=!S.canvas;stat(S.canvas?"Connected":"Not connected");$("#dlg").showModal()}
 async function api(base,tok,path){let out=[],u=base+path;
  for(let n=0;u&&n<10;n++){const r=await fetch(u,{headers:{Authorization:"Bearer "+tok}});
   if(r.status===401)throw new Error("Canvas rejected the token. Create a new one and try again.");
@@ -183,10 +184,10 @@ let busy=0;
 async function sync(manual){
  if(!S.canvas||busy)return;busy=1;
  try{
-  const {url,token}=S.canvas,first=!S.awarded;
-  const cs=(await api(url,token,"/api/v1/courses?enrollment_state=active&per_page=100")).filter(c=>c.name&&!c.access_restricted_by_date);
+  const {url,token,proxy}=S.canvas,first=!S.awarded,base=proxy||url;
+  const cs=(await api(base,token,"/api/v1/courses?enrollment_state=active&per_page=100")).filter(c=>c.name&&!c.access_restricted_by_date);
   const courses=cs.map((c,i)=>({id:"c"+c.id,name:c.name,c:PAL[i%PAL.length]}));
-  const lists=await Promise.all(cs.map(c=>api(url,token,`/api/v1/courses/${c.id}/assignments?include%5B%5D=submission&per_page=100`).catch(()=>[])));
+  const lists=await Promise.all(cs.map(c=>api(base,token,`/api/v1/courses/${c.id}/assignments?include%5B%5D=submission&per_page=100`).catch(()=>[])));
   const old=Object.fromEntries(S.items.map(i=>[i.id,i])),aw=S.awarded||(S.awarded={}),items=[];let gain=0;
   lists.forEach((L,k)=>L.forEach(a=>{if(!a.due_at||a.published===false)return;
    const id="cv"+a.id,o=old[id],s=a.submission||{},cd=!!s.submitted_at||s.workflow_state==="graded";
@@ -203,14 +204,15 @@ async function sync(manual){
   return true
  }catch(e){
   S.off=1;label();
-  stat(e instanceof TypeError?"Couldn't reach Canvas. Check the URL. Browsers can also block this request when the page is hosted online.":e.message,1);
+  stat(e instanceof TypeError?"Couldn't reach Canvas. Check the URL. If it is right, your school blocks browser requests, so add a Proxy URL.":e.message,1);
   return false
  }finally{busy=0}
 }
-function connect(){let u=$("#cu").value.trim(),t=$("#ct").value.trim();
+function connect(){let u=$("#cu").value.trim(),t=$("#ct").value.trim(),p=$("#cp").value.trim();
  if(!u||!t){stat("Enter your Canvas URL and access token.",1);return}
  try{u=new URL(/^https?:/.test(u)?u:"https://"+u).origin}catch(e){stat("That URL doesn't look right.",1);return}
- S.canvas={url:u,token:t};save();stat("Syncing…");
+ if(p){try{p=new URL(/^https?:/.test(p)?p:"https://"+p).origin}catch(e){stat("That proxy URL doesn't look right.",1);return}}
+ S.canvas={url:u,token:t,proxy:p};save();stat("Syncing…");
  sync(1).then(ok=>{if(ok)$("#dlg").close()})}
 function disconnect(){const xp=S.xp,acc=S.acc;S=seed();S.xp=xp;S.acc=acc;COURSES=DEF.slice();save();fillSel();render();$("#dlg").close();toast("Disconnected from Canvas")}
 setInterval(()=>{if(!document.hidden)sync()},60000);
