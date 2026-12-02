@@ -39,6 +39,8 @@ h2{font-size:20px;margin:0 0 12px}h3{font-size:16px;margin:16px 0 8px}
 .box{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:12px 14px;margin-bottom:10px}
 .box p{margin:6px 0 0;color:var(--mut);font-size:14px;overflow-wrap:anywhere}
 a{color:var(--ac)}
+.lnk{background:none;border:0;padding:0;color:var(--ac);cursor:pointer;text-align:left;text-decoration:underline}
+.rich{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:14px;overflow-wrap:anywhere;margin:10px 0}.rich img{max-width:100%;height:auto}.rich table{display:block;overflow-x:auto}
 .tabs,.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px}
 .tab,.chip{border:1px solid var(--ln);background:var(--card);border-radius:99px;padding:6px 14px;cursor:pointer;white-space:nowrap;transition:background-color .2s,border-color .2s,transform .15s}
 .tab[aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:#fff}
@@ -140,8 +142,24 @@ function coursev(){const c=co(V.cid),L=S.items.filter(i=>i.c===c.id).sort((a,b)=
  else if(t==="an"){const d=c.cid?need("an"+c.cid,"/api/v1/announcements?context_codes%5B%5D=course_"+c.cid+"&per_page=15"):[];h=d===null?wait():d.length?d.map(a=>`<div class="box"><b>${esc(a.title)}</b> <span class="meta">${fd(a.posted_at||a.created_at)}</span><p>${esc(txt(a.message).slice(0,400))}</p></div>`).join(""):'<div class="empty">No announcements.</div>'}
  else if(t==="asg")h=L.length?L.map(row).join(""):'<div class="empty">No assignments.</div>';
  else if(t==="gr")h=`<div class="box"><b>Overall</b><p>${esc(gr(c))||"Not available"}</p></div><table>${L.map(i=>`<tr><td>${esc(i.t)}<div class="meta">${fd(i.d)}</div></td><td>${i.sc!=null?i.sc+" / "+(i.pt!=null?i.pt:i.p):i.done?"Submitted":"—"}</td></tr>`).join("")}</table>`;
- else{const d=c.cid?need("md"+c.cid,"/api/v1/courses/"+c.cid+"/modules?include%5B%5D=items&per_page=50"):[];h=d===null?wait():d.length?d.map(m=>`<div class="box"><b>${esc(m.name)}</b>${(m.items||[]).map(x=>`<p style="margin-left:${(x.indent||0)*14}px">${x.html_url?`<a href="${safe(x.html_url)}" target="_blank" rel="noopener">${esc(x.title)}</a>`:esc(x.title)} <span class="meta">${esc(x.type)}</span></p>`).join("")}</div>`).join(""):'<div class="empty">No modules.</div>'}
+ else{if(V.mi&&!(K.it&&K.it[V.mi]))V.mi=null;const d=c.cid?need("md"+c.cid,"/api/v1/courses/"+c.cid+"/modules?include%5B%5D=items&per_page=50"):[];if(d&&d.length){K.it=K.it||{};d.forEach(m=>(m.items||[]).forEach(x=>{K.it[x.id]=x}))}h=V.mi?mview():d===null?wait():d.length?d.map(m=>`<div class="box"><b>${esc(m.name)}</b>${(m.items||[]).map(x=>`<p style="margin-left:${(x.indent||0)*14}px">${x.type==="SubHeader"?`<b>${esc(x.title)}</b>`:`<button class="lnk" data-mi="${esc(x.id)}">${esc(x.title)}</button>`} <span class="meta">${esc(x.type)}</span></p>`).join("")}</div>`).join(""):'<div class="empty">No modules.</div>'}
  return `<h2>${esc(c.name)}</h2><div class="cwrap"><div class="cn">${[["home","Home"],["an","Announcements"],["asg","Assignments"],["gr","Grades"],["md","Modules"]].map(([k,l])=>`<button data-ct="${k}" aria-pressed="${t===k}">${l}</button>`).join("")}</div><div>${h}</div></div>`}
+function clean(h){const d=new DOMParser().parseFromString(h||"","text/html"),base=S.canvas?S.canvas.url:"";
+ d.querySelectorAll("script,style,iframe,object,embed,form,link,meta,base,svg,math").forEach(n=>n.remove());
+ d.querySelectorAll("*").forEach(n=>{[...n.attributes].forEach(a=>{const k=a.name.toLowerCase();let v=a.value.trim();
+  if((k==="href"||k==="src")&&v[0]==="/"&&v[1]!=="/"){v=base+v;a.value=v}
+  if(k.startsWith("on")||k==="style"||k==="srcdoc"||((k==="href"||k==="src")&&!/^(https?:|#|mailto:)/i.test(v)))n.removeAttribute(a.name)});
+  if(n.tagName==="A"){n.target="_blank";n.rel="noopener noreferrer"}});
+ return d.body.innerHTML}
+function mview(){const x=K.it&&K.it[V.mi];if(!x)return"";
+ const back='<button class="tab" data-mb="1">‹ Back to modules</button>',out=x.html_url?`<p><a href="${safe(x.html_url)}" target="_blank" rel="noopener">Open in Canvas</a></p>`:"";
+ if(x.type==="ExternalUrl")return back+`<div class="box"><b>${esc(x.title)}</b><p><a href="${safe(x.external_url)}" target="_blank" rel="noopener">${esc(x.external_url)}</a></p></div>`;
+ let p=null;try{p=new URL(x.url).pathname}catch(e){}
+ if(!p||!p.startsWith("/api/v1/")||x.type==="ExternalTool")return back+`<div class="box"><b>${esc(x.title)}</b><p>This item can’t be shown here.</p></div>${out}`;
+ const d=need("mi"+x.id,p);if(d===null)return back+wait();
+ const o=d[0];if(!o)return back+`<div class="box"><b>${esc(x.title)}</b><p>Couldn’t load this item.</p></div>${out}`;
+ const meta=[o.due_at?"Due "+fd(o.due_at):"",o.points_possible!=null?o.points_possible+" pts":"",o.size?Math.round(o.size/1024)+" KB":""].filter(Boolean).join(" · ");
+ return back+`<h3>${esc(o.title||o.name||o.display_name||x.title)}</h3><div class="meta">${esc(meta)}</div><div class="rich">${clean(o.body||o.description||o.message||"")||"<span class='meta'>No content.</span>"}</div>${x.type==="File"&&o.url?`<p><a href="${safe(o.url)}" target="_blank" rel="noopener">Download ${esc(o.display_name)}</a></p>`:""}${out}`}
 function calv(){const{y,m}=cal,first=new Date(y,m,1),n=new Date(y,m+1,0).getDate();let cells="";
  for(let i=0;i<first.getDay();i++)cells+='<div class="cd e"></div>';
  for(let d=1;d<=n;d++){const k=y+"-"+String(m+1).padStart(2,"0")+"-"+String(d).padStart(2,"0"),L=S.items.filter(i=>i.d===k);cells+=`<button class="cd${k===off(0)?" td":""}${k===cal.sel?" sl":""}" data-day="${k}"><span>${d}</span>${L.slice(0,3).map(i=>`<i style="background:${co(i.c).c}"></i>`).join("")}</button>`}
@@ -183,7 +201,7 @@ async function sync(){
    if(cd&&!aw[id]){aw[id]=1;if(!first){S.xp+=worth(it);gain+=worth(it)}}
    items.push(it)}));
   const manual=S.items.filter(i=>typeof i.id==="number"&&i.id>10);
-  COURSES=courses;S.courses=courses;S.items=items.concat(manual);S.off=0;K={};
+  COURSES=courses;S.courses=courses;S.items=items.concat(manual);S.off=0;
   S.canvas.at=new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
   save();bar();rv();stat("Synced "+items.length+" assignments from "+courses.length+" courses.");
   if(gain)toast("+"+gain+" XP from Canvas");
@@ -194,14 +212,16 @@ function connect(){let u=$("#cu").value.trim(),t=$("#ct").value.trim(),p=$("#cp"
  if(!u||!t){stat("Enter your Canvas URL and access token.",1);return}
  try{u=new URL(/^https?:/.test(u)?u:"https://"+u).origin}catch(e){stat("That URL doesn't look right.",1);return}
  if(p){try{p=new URL(/^https?:/.test(p)?p:"https://"+p).origin}catch(e){stat("That proxy URL doesn't look right.",1);return}}
- S.canvas={url:u,token:t,proxy:p};save();stat("Syncing…");
+ K={};S.canvas={url:u,token:t,proxy:p};save();stat("Syncing…");
  sync().then(ok=>{if(ok)$("#dlg").close()})}
 function disconnect(){const xp=S.xp,acc=S.acc;S=seed();S.xp=xp;S.acc=acc;COURSES=DEF.slice();K={};save();bar();rv();$("#dlg").close();toast("Disconnected from Canvas")}
 document.addEventListener("click",e=>{
  const b=e.target.closest("button");if(!b)return;const D=b.dataset,id=b.id;
  if(D.nav){V.v=D.nav;V.cid=null;window.scrollTo(0,0)}
- else if(D.course){V.v="course";V.cid=D.course;V.t="home"}
- else if(D.ct)V.t=D.ct;
+ else if(D.course){V.v="course";V.cid=D.course;V.t="home";V.mi=null}
+ else if(D.ct){V.t=D.ct;V.mi=null}
+ else if(D.mi)V.mi=D.mi;
+ else if(D.mb)V.mi=null;
  else if(D.tab)tab=D.tab;
  else if(D.co)course=D.co;
  else if(D.ac)S.acc=D.ac;
