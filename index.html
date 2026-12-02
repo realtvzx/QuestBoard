@@ -135,7 +135,7 @@ function dash(){const todo=open().slice(0,6),late=S.items.filter(i=>!i.done&&dd(
 function courses(){return `<h2>All courses</h2>${COURSES.map(c=>`<button class="item cc" style="--c:${c.c};width:100%;border-radius:12px" data-course="${esc(c.id)}"><div class="info"><div class="t">${esc(c.name)}</div><div class="meta">${esc(c.code||"")}</div></div><span class="xp">${esc(gr(c))}</span></button>`).join("")}`}
 function need(k,p){if(K[k])return K[k];if(!S.canvas||K["_"+k])return null;K["_"+k]=1;const {url,token,proxy}=S.canvas;api(proxy||url,token,p).then(d=>{K[k]=d}).catch(()=>{K[k]=[]}).finally(()=>rv());return null}
 const wait=()=>`<div class="empty">${S.canvas?"Loading…":"Connect Canvas to see this."}</div>`;
-function course(){const c=co(V.cid),L=S.items.filter(i=>i.c===c.id).sort((a,b)=>a.d.localeCompare(b.d)),t=V.t;let h="";
+function coursev(){const c=co(V.cid),L=S.items.filter(i=>i.c===c.id).sort((a,b)=>a.d.localeCompare(b.d)),t=V.t;let h="";
  if(t==="home")h=`<div class="box"><b>Current grade</b><p>${esc(gr(c))||"Not available"}</p></div><h3>Coming up</h3>${L.filter(i=>!i.done&&dd(i.d)>=0).slice(0,4).map(row).join("")||'<div class="empty">Nothing coming up.</div>'}${S.canvas&&c.cid?`<p><a href="${safe(S.canvas.url+"/courses/"+c.cid)}" target="_blank" rel="noopener">Open course in Canvas</a></p>`:""}`;
  else if(t==="an"){const d=c.cid?need("an"+c.cid,"/api/v1/announcements?context_codes%5B%5D=course_"+c.cid+"&per_page=15"):[];h=d===null?wait():d.length?d.map(a=>`<div class="box"><b>${esc(a.title)}</b> <span class="meta">${fd(a.posted_at||a.created_at)}</span><p>${esc(txt(a.message).slice(0,400))}</p></div>`).join(""):'<div class="empty">No announcements.</div>'}
  else if(t==="asg")h=L.length?L.map(row).join(""):'<div class="empty">No assignments.</div>';
@@ -156,7 +156,7 @@ function todo(){let L=S.items.filter(i=>course==="all"||i.c===course);
  <details><summary>Add assignment</summary><div class="form"><input class="w" id="nt" placeholder="Assignment title" maxlength="80" aria-label="Title"><select id="nc" aria-label="Course"></select><input id="nd" type="date" aria-label="Due date" value="${off(7)}"><input id="np" type="number" min="1" max="1000" value="20" aria-label="Points"><button class="go" id="add">Add assignment</button></div></details>`}
 function set(){return `<h2>Settings</h2><div class="box"><b>Accent color</b><div class="sw">${ACC.map(a=>`<button data-ac="${a}" style="background:${a}" aria-pressed="${S.acc===a}" aria-label="Accent ${a}"></button>`).join("")}</div><p>More themes are coming.</p></div><div class="box"><b>Canvas</b><p>${S.canvas?"Connected to "+esc(S.canvas.url):"Not connected"}</p></div><button class="x" id="reset" style="font-size:14px">Reset demo data</button>`}
 function fillSel(){const s=$("#nc");if(s)s.innerHTML=COURSES.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}
-function rv(){$("#v").innerHTML({dash,courses,cal:calv,todo,set,course}[V.v]();fillSel();nav()}
+function rv(){$("#v").innerHTML=({dash,courses,cal:calv,todo,set,course:coursev})[V.v]();fillSel();nav()}
 function stat(m,bad){const e=$("#cvs");e.textContent=m;e.style.color=bad?"var(--bad)":"var(--mut)"}
 function openDlg(){$("#cu").value=S.canvas?S.canvas.url:"";$("#cp").value=S.canvas&&S.canvas.proxy||"";$("#ct").value=S.canvas?S.canvas.token:"";$("#cvoff").hidden=!S.canvas;stat(S.canvas?"Connected":"Not connected");$("#dlg").showModal()}
 async function api(base,tok,path){let out=[],u=base+path;
