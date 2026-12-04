@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Questboard</title>
+<title>QuestBoard</title>
 <style>
 :root{--bg:#f4f6fb;--card:#fff;--tx:#161a33;--mut:#6d7391;--ln:#e4e8f3;--ac:#6c4cff;--ok:#12a87a;--bad:#e8446a;--rail:#1c2340;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10121f;--card:#1a1d31;--tx:#eef0ff;--mut:#9399b8;--ln:#2a2e4a;--rail:#0a0c18}}
@@ -40,6 +40,9 @@ h2{font-size:20px;margin:0 0 12px}h3{font-size:16px;margin:16px 0 8px}
 .box p{margin:6px 0 0;color:var(--mut);font-size:14px;overflow-wrap:anywhere}
 a{color:var(--ac)}
 .lnk{background:none;border:0;padding:0;color:var(--ac);cursor:pointer;text-align:left;text-decoration:underline}
+.t .lnk{font-weight:600;text-decoration:none;color:var(--tx)}
+textarea{border:1px solid var(--ln);background:var(--bg);border-radius:10px;padding:8px 10px;width:100%;font:inherit;color:inherit}
+.wi{border:1px solid var(--ln);background:var(--bg);border-radius:8px;padding:5px 8px;width:92px;font:inherit;color:inherit}
 .rich{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:14px;overflow-wrap:anywhere;margin:10px 0}.rich img{max-width:100%;height:auto}.rich table{display:block;overflow-x:auto}
 .tabs,.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px}
 .tab,.chip{border:1px solid var(--ln);background:var(--card);border-radius:99px;padding:6px 14px;cursor:pointer;white-space:nowrap;transition:background-color .2s,border-color .2s,transform .15s}
@@ -80,7 +83,7 @@ dialog::backdrop{background:rgba(10,12,30,.5)}
 <nav class="rail" id="rail"></nav>
 <div class="wrap">
  <div class="bar"><div class="ring"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="22" fill="none" stroke="var(--ln)" stroke-width="5"/><circle id="arc" cx="26" cy="26" r="22" fill="none" stroke="var(--ac)" stroke-width="5" stroke-linecap="round" stroke-dasharray="138.2" stroke-dashoffset="138.2"/></svg><b id="lvl">1</b></div>
-  <div><h1>Questboard</h1><p id="sub"></p></div>
+  <div><h1>QuestBoard</h1><p id="sub"></p></div>
   <button class="go sm" id="cv">Connect Canvas</button></div>
  <main id="v"></main>
 </div>
@@ -119,29 +122,29 @@ const DEF=COURSES.slice();if(S.courses)COURSES=S.courses;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const co=id=>COURSES.find(c=>c.id===id)||COURSES[0];
 let tt;const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),1500)};
-const worth=i=>10+Math.round(i.p/2);
+const worth=i=>10+Math.round(i.p/2),XP=()=>(S.cxp||0)+(S.mxp||0);
 function streak(){const days=new Set(S.items.filter(i=>i.done).map(i=>i.at));let n=0,k=0;if(!days.has(off(0)))k=-1;while(days.has(off(k))){n++;k--}return n}
 const when=i=>{if(i.done)return"Done";const x=dd(i.d);return x<0?`<span class="late">${-x}d overdue</span>`:x===0?'<span class="soon">Due today</span>':x===1?"Due tomorrow":"Due "+fd(i.d)};
 const gr=c=>c.grade||(c.score!=null?c.score+"%":"");
-function bar(){const lv=Math.floor(S.xp/100)+1,into=S.xp%100,sk=streak();
+function bar(){const x=XP(),lv=Math.floor(x/100)+1,into=x%100,sk=streak();
  document.documentElement.style.setProperty("--ac",S.acc);
  $("#lvl").textContent=lv;$("#arc").style.strokeDashoffset=138.2*(1-into/100);
  $("#sub").textContent="Level "+lv+" · "+into+"/100 XP"+(sk?" · "+sk+"-day streak":"");
  $("#cv").textContent=S.canvas?(S.off?"Canvas · retrying":"Canvas · "+(S.canvas.at||"connecting")):"Connect Canvas"}
-function nav(){$("#rail").innerHTML=[["dash","⌂","Dashboard"],["courses","▤","Courses"],["cal","▦","Calendar"],["todo","✓","To-Do"],["set","⚙","Settings"]].map(([k,g,l])=>`<button data-nav="${k}" aria-pressed="${V.v===k||(V.v==="course"&&k==="courses")}"><b>${g}</b>${l}</button>`).join("")}
-function row(i){const cl=co(i.c);return `<div class="item ${i.done?"done":""}" style="--c:${cl.c}"><button class="chk" data-t="${esc(i.id)}" aria-label="Toggle complete">${i.done?"✓":""}</button><div class="info"><div class="t">${esc(i.t)}</div><div class="meta">${esc(cl.name)} · ${when(i)} · ${i.pt!=null?i.pt:i.p} pts${i.u?` · <a href="${safe(i.u)}" target="_blank" rel="noopener">Open in Canvas</a>`:""}</div></div><span class="xp">+${worth(i)} XP</span>${typeof i.id==="number"?`<button class="x" data-del="${i.id}" aria-label="Delete">×</button>`:""}</div>`}
+function nav(){$("#rail").innerHTML=[["dash","⌂","Dashboard"],["courses","▤","Courses"],["cal","▦","Calendar"],["todo","✓","To-Do"],["up","◉","Updates"],["set","⚙","Settings"]].map(([k,g,l])=>`<button data-nav="${k}" aria-pressed="${V.v===k||(V.v==="course"&&k==="courses")}"><b>${g}</b>${l}</button>`).join("")}
+function row(i){const cl=co(i.c);return `<div class="item ${i.done?"done":""}" style="--c:${cl.c}">${typeof i.id==="number"?`<button class="chk" data-t="${esc(i.id)}" aria-label="Toggle complete">${i.done?"✓":""}</button>`:`<span class="chk" role="img" aria-label="${i.done?"Completed in Canvas":"Not completed"}">${i.done?"✓":""}</span>`}<div class="info"><div class="t">${i.aid?`<button class="lnk" data-ai="${esc(i.id)}">${esc(i.t)}</button>`:esc(i.t)}</div><div class="meta">${esc(cl.name)} · ${when(i)} · ${i.pt!=null?i.pt:i.p} pts${i.u?` · <a href="${safe(i.u)}" target="_blank" rel="noopener">Open in Canvas</a>`:""}</div></div><span class="xp">+${worth(i)} XP</span>${typeof i.id==="number"?`<button class="x" data-del="${i.id}" aria-label="Delete">×</button>`:""}</div>`}
 const open=()=>S.items.filter(i=>!i.done&&dd(i.d)>=0).sort((a,b)=>a.d.localeCompare(b.d));
 function dash(){const todo=open().slice(0,6),late=S.items.filter(i=>!i.done&&dd(i.d)<0).length;
- return `<div class="dash"><div><h2>Dashboard</h2><div class="cards">${COURSES.map(c=>{const n=S.items.filter(i=>i.c===c.id&&!i.done&&dd(i.d)>=0&&dd(i.d)<=7).length;return `<button class="cc" data-course="${esc(c.id)}"><div class="ban" style="background:${c.c}"></div><div class="cb"><b>${esc(c.name)}</b><span class="meta">${esc(c.code||"")}</span><span class="meta">${n} due this week${gr(c)?" · "+esc(gr(c)):""}</span></div></button>`}).join("")}</div></div>
+ return `<div class="dash"><div><h2>${greet()}</h2><div class="cards">${COURSES.map(c=>{const n=S.items.filter(i=>i.c===c.id&&!i.done&&dd(i.d)>=0&&dd(i.d)<=7).length;return `<button class="cc" data-course="${esc(c.id)}"><div class="ban" style="background:${c.c}"></div><div class="cb"><b>${esc(c.name)}</b><span class="meta">${esc(c.code||"")}</span><span class="meta">${n} due this week${gr(c)?" · "+esc(gr(c)):""}</span></div></button>`}).join("")}</div></div>
  <aside class="side"><h3>To Do</h3>${late?`<div class="meta late">${late} overdue</div>`:""}${todo.length?todo.map(i=>`<div class="box"><b>${esc(i.t)}</b><div class="meta">${esc(co(i.c).name)} · ${when(i)}</div></div>`).join(""):'<div class="empty">Nothing coming up.</div>'}</aside></div>`}
-function courses(){return `<h2>All courses</h2>${COURSES.map(c=>`<button class="item cc" style="--c:${c.c};width:100%;border-radius:12px" data-course="${esc(c.id)}"><div class="info"><div class="t">${esc(c.name)}</div><div class="meta">${esc(c.code||"")}</div></div><span class="xp">${esc(gr(c))}</span></button>`).join("")}`}
+function courses(){return `<h2>All courses</h2><button class="go" data-gpa="1" style="padding:8px 14px;margin-bottom:12px">${V.gpa?"Hide GPA":"Calculate GPA"}</button>${V.gpa?gpav():""}${COURSES.map(c=>`<button class="item cc" style="--c:${c.c};width:100%;border-radius:12px" data-course="${esc(c.id)}"><div class="info"><div class="t">${esc(c.name)}</div><div class="meta">${esc(c.code||"")}</div></div><span class="xp">${esc(gr(c))}</span></button>`).join("")}`}
 function need(k,p){if(K[k])return K[k];if(!S.canvas||K["_"+k])return null;K["_"+k]=1;const {url,token,proxy}=S.canvas;api(proxy||url,token,p).then(d=>{K[k]=d}).catch(()=>{K[k]=[]}).finally(()=>rv());return null}
 const wait=()=>`<div class="empty">${S.canvas?"Loading…":"Connect Canvas to see this."}</div>`;
 function coursev(){const c=co(V.cid),L=S.items.filter(i=>i.c===c.id).sort((a,b)=>a.d.localeCompare(b.d)),t=V.t;let h="";
  if(t==="home")h=`<div class="box"><b>Current grade</b><p>${esc(gr(c))||"Not available"}</p></div><h3>Coming up</h3>${L.filter(i=>!i.done&&dd(i.d)>=0).slice(0,4).map(row).join("")||'<div class="empty">Nothing coming up.</div>'}${S.canvas&&c.cid?`<p><a href="${safe(S.canvas.url+"/courses/"+c.cid)}" target="_blank" rel="noopener">Open course in Canvas</a></p>`:""}`;
  else if(t==="an"){const d=c.cid?need("an"+c.cid,"/api/v1/announcements?context_codes%5B%5D=course_"+c.cid+"&per_page=15"):[];h=d===null?wait():d.length?d.map(a=>`<div class="box"><b>${esc(a.title)}</b> <span class="meta">${fd(a.posted_at||a.created_at)}</span><p>${esc(txt(a.message).slice(0,400))}</p></div>`).join(""):'<div class="empty">No announcements.</div>'}
  else if(t==="asg")h=L.length?L.map(row).join(""):'<div class="empty">No assignments.</div>';
- else if(t==="gr")h=`<div class="box"><b>Overall</b><p>${esc(gr(c))||"Not available"}</p></div><table>${L.map(i=>`<tr><td>${esc(i.t)}<div class="meta">${fd(i.d)}</div></td><td>${i.sc!=null?i.sc+" / "+(i.pt!=null?i.pt:i.p):i.done?"Submitted":"—"}</td></tr>`).join("")}</table>`;
+ else if(t==="gr")h=`${(c.cid&&need("gp"+c.cid,"/api/v1/courses/"+c.cid+"/assignment_groups?per_page=50"),"")}<div class="box"><b>Overall</b><p>${esc(gr(c))||"Not available"}</p><b>With your what-if scores</b><p id="wiout">${wiTxt(c)}</p></div><p class="meta">Type a score in any row to see how it would change your grade. Uses category weights when your teacher set them.</p><table>${L.map(i=>`<tr><td>${esc(i.t)}<div class="meta">${fd(i.d)} · ${i.pt!=null?i.pt:i.p} pts</div></td><td>${i.sc!=null?i.sc+" / "+(i.pt!=null?i.pt:i.p):i.done?"Submitted":"—"}</td><td><input class="wi" data-w="${esc(i.id)}" type="number" min="0" step="any" placeholder="What if" value="${esc(W[i.id])}" aria-label="What-if score for ${esc(i.t)}"></td></tr>`).join("")}</table>`;
  else{if(V.mi&&!(K.it&&K.it[V.mi]))V.mi=null;const d=c.cid?need("md"+c.cid,"/api/v1/courses/"+c.cid+"/modules?include%5B%5D=items&per_page=50"):[];if(d&&d.length){K.it=K.it||{};d.forEach(m=>(m.items||[]).forEach(x=>{K.it[x.id]=x}))}h=V.mi?mview():d===null?wait():d.length?d.map(m=>`<div class="box"><b>${esc(m.name)}</b>${(m.items||[]).map(x=>`<p style="margin-left:${(x.indent||0)*14}px">${x.type==="SubHeader"?`<b>${esc(x.title)}</b>`:`<button class="lnk" data-mi="${esc(x.id)}">${esc(x.title)}</button>`} <span class="meta">${esc(x.type)}</span></p>`).join("")}</div>`).join(""):'<div class="empty">No modules.</div>'}
  return `<h2>${esc(c.name)}</h2><div class="cwrap"><div class="cn">${[["home","Home"],["an","Announcements"],["asg","Assignments"],["gr","Grades"],["md","Modules"]].map(([k,l])=>`<button data-ct="${k}" aria-pressed="${t===k}">${l}</button>`).join("")}</div><div>${h}</div></div>`}
 function clean(h){const d=new DOMParser().parseFromString(h||"","text/html"),base=S.canvas?S.canvas.url:"";
@@ -160,21 +163,55 @@ function mview(){const x=K.it&&K.it[V.mi];if(!x)return"";
  const o=d[0];if(!o)return back+`<div class="box"><b>${esc(x.title)}</b><p>Couldn’t load this item.</p></div>${out}`;
  const meta=[o.due_at?"Due "+fd(o.due_at):"",o.points_possible!=null?o.points_possible+" pts":"",o.size?Math.round(o.size/1024)+" KB":""].filter(Boolean).join(" · ");
  return back+`<h3>${esc(o.title||o.name||o.display_name||x.title)}</h3><div class="meta">${esc(meta)}</div><div class="rich">${clean(o.body||o.description||o.message||"")||"<span class='meta'>No content.</span>"}</div>${x.type==="File"&&o.url?`<p><a href="${safe(o.url)}" target="_blank" rel="noopener">Download ${esc(o.display_name)}</a></p>`:""}${out}`}
+const LOST=Math.random()<.1;
+function greet(){const h=new Date().getHours(),n=S.fn?", "+S.fn:"";if(LOST)return"You lost the game"+n;return(h<5?"Good night":h<12?"Good morning":h<17?"Good afternoon":h<22?"Good evening":"Good night")+n}
+const bk=i=>{const x=dd(i.d);return x<0?"Overdue":x===0?"Today":x===1?"Tomorrow":x<=7?"This week":"Later"};
+const SUM=/test|exam|final|midterm|project|essay|paper|summative|lab report/i;
+function prio(i){const c=co(i.c),mx=Math.max(1,...S.items.filter(x=>x.c===i.c).map(x=>x.pt!=null?x.pt:x.p)),u=Math.max(0,7-dd(i.d));return(i.pt!=null?i.pt:i.p)/mx*40+u*4+(SUM.test(i.t)?15:0)+(c.score!=null&&c.score<85?(85-c.score)/2:0)+(i.ms?20:0)}
+function updv(){const L=S.items.filter(i=>!i.done&&dd(i.d)<=7).sort((a,b)=>prio(b)-prio(a)).slice(0,6),g=S.items.filter(i=>i.sc!=null&&i.ga&&Date.now()-new Date(i.ga)<12096e5).sort((a,b)=>new Date(b.ga)-new Date(a.ga)).slice(0,6);
+ const ids=COURSES.filter(c=>c.cid).map(c=>"context_codes%5B%5D=course_"+c.cid).join("&"),an=ids?need("annall","/api/v1/announcements?"+ids+"&per_page=8"):[];
+ return `<h2>Updates</h2><h3>Do these first</h3>${L.length?L.map(i=>`<div class="box"><b><button class="lnk" data-ai="${esc(i.id)}">${esc(i.t)}</button></b> <span class="xp">${SUM.test(i.t)?"Summative":"Formative"}</span>${i.ms?' <span class="late">Missing</span>':""}<div class="meta">${esc(co(i.c).name)} · ${when(i)} · ${i.pt!=null?i.pt:i.p} pts${co(i.c).score!=null?" · class grade "+esc(gr(co(i.c))):""}</div></div>`).join(""):'<div class="empty">You’re all caught up.</div>'}<p class="meta">Ranked by points, due date, your class grade, and whether it looks like a test or project.</p>
+ <h3>Recently graded</h3>${g.length?g.map(i=>`<div class="box"><b>${esc(i.t)}</b><div class="meta">${esc(co(i.c).name)} · ${i.sc} / ${i.pt!=null?i.pt:i.p} · ${fd(i.ga)}</div></div>`).join(""):'<div class="empty">Nothing graded in the last two weeks.</div>'}
+ <h3>Announcements</h3>${an===null?wait():an.length?an.map(a=>{const cc=COURSES.find(c=>"course_"+c.cid===a.context_code);return `<div class="box"><b>${esc(a.title)}</b> <span class="meta">${esc(cc?cc.name:"")} · ${fd(a.posted_at||a.created_at)}</span><p>${esc(txt(a.message).slice(0,300))}</p></div>`}).join(""):'<div class="empty">No recent announcements.</div>'}`}
+async function submit(i,d){const {url,token,proxy}=S.canvas,f=new URLSearchParams();f.set("submission[submission_type]",d.t);f.set(d.t==="online_url"?"submission[url]":"submission[body]",d.b);
+ const r=await fetch((proxy||url)+`/api/v1/courses/${i.cid}/assignments/${i.aid}/submissions`,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/x-www-form-urlencoded"},body:f});
+ if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error((j.errors&&j.errors[0]&&j.errors[0].message)||"Canvas rejected the submission ("+r.status+").")}}
+function asgv(){const i=S.items.find(x=>String(x.id)===String(V.ai));if(!i)return"";const back='<button class="tab" data-ab="1">‹ Back</button>';
+ const d=i.aid?need("as"+i.id,`/api/v1/courses/${i.cid}/assignments/${i.aid}?include%5B%5D=submission`):[];if(d===null)return back+wait();
+ const o=d[0]||{},s=o.submission||{},ty=o.submission_types||i.ty||[],opts=[ty.includes("online_text_entry")&&["online_text_entry","Text entry"],ty.includes("online_url")&&["online_url","Website URL"]].filter(Boolean),dr=V.dr||{};
+ let sub;
+ if(s.submitted_at||i.done)sub=`<div class="box"><b>Submitted</b><p>${s.submitted_at?new Date(s.submitted_at).toLocaleString():"Marked complete in Canvas"}</p></div>`;
+ else if(!S.canvas||!i.aid)sub="";
+ else if(opts.length&&!o.locked_for_user)sub=V.sc?`<div class="box"><b>Submit to your teacher?</b><p>${esc(dr.b)}</p><p>This sends your work to Canvas and can’t be undone here.</p><button class="go" id="sgo">Confirm and submit</button> <button class="x" id="scx" style="font-size:14px">Cancel</button></div>`:`<h3>Submit</h3><div class="form" style="grid-template-columns:1fr"><select id="sty" aria-label="Submission type">${opts.map(([v,l])=>`<option value="${v}"${dr.t===v?" selected":""}>${l}</option>`).join("")}</select><textarea id="sbd" rows="6" placeholder="Your answer, or a link for website submissions">${esc(dr.b)}</textarea><button class="go" id="ssub">Review and submit</button></div>`;
+ else sub=`<div class="box"><p>${o.locked_for_user?"This assignment is locked.":"Submissions here support text and website links only. Use Canvas for file uploads and other types."}</p></div>`;
+ const meta=[co(i.c).name,o.due_at?"Due "+new Date(o.due_at).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"",o.points_possible!=null?o.points_possible+" pts":"",s.score!=null?"Score "+s.score+" / "+o.points_possible:""].filter(Boolean).join(" · ");
+ return back+`<h2 style="margin-top:10px">${esc(o.name||i.t)}</h2><div class="meta">${esc(meta)}</div><div class="rich">${clean(o.description)||"<span class='meta'>No description.</span>"}</div>${sub}${i.u?`<p><a href="${safe(i.u)}" target="_blank" rel="noopener">Open in Canvas</a></p>`:""}`}
+const W={},GP={"A+":4,A:4,"A-":3.7,"B+":3.3,B:3,"B-":2.7,"C+":2.3,C:2,"C-":1.7,"D+":1.3,D:1,"D-":.7,F:0};
+const ltr=p=>p>=97?"A+":p>=93?"A":p>=90?"A-":p>=87?"B+":p>=83?"B":p>=80?"B-":p>=77?"C+":p>=73?"C":p>=70?"C-":p>=67?"D+":p>=63?"D":p>=60?"D-":"F";
+function wi(c){const G=K["gp"+c.cid]||[],wt={},by={};G.forEach(g=>{wt[g.id]=g.group_weight||0});
+ S.items.filter(i=>i.c===c.id).forEach(i=>{const w=W[i.id],s=w!==undefined&&w!==""?+w:i.sc,p=i.pt!=null?i.pt:i.p;if(s==null||isNaN(s)||!(p>0))return;const k=i.gid||0;(by[k]=by[k]||[0,0]);by[k][0]+=s;by[k][1]+=p});
+ const ks=Object.keys(by);if(!ks.length)return null;
+ if(ks.some(k=>wt[k]>0)){let n=0,d=0;ks.forEach(k=>{const w=wt[k]||0;n+=w*by[k][0]/by[k][1];d+=w});return d?n/d*100:null}
+ let e=0,t=0;ks.forEach(k=>{e+=by[k][0];t+=by[k][1]});return e/t*100}
+const wiTxt=c=>{const v=wi(c);return v==null?"Not enough graded work yet.":v.toFixed(1)+"% ("+ltr(v)+")"};
+const lg=c=>{const g=(c.grade||"").trim();return GP[g]!=null?g:c.score!=null?ltr(c.score):null};
+function gpa(){const L=COURSES.map(c=>({c,l:lg(c),cr:+((S.cred||{})[c.id]??1)})).filter(x=>x.l&&x.cr>0),t=L.reduce((a,x)=>a+x.cr,0);return{L,g:t?L.reduce((a,x)=>a+GP[x.l]*x.cr,0)/t:null}}
+function gpav(){const {L,g}=gpa();return `<div class="box"><b>GPA (4.0 scale)</b><table>${L.map(x=>`<tr><td>${esc(x.c.name)}</td><td>${x.l} · ${GP[x.l].toFixed(1)}</td><td><input class="wi" data-cr="${esc(x.c.id)}" type="number" min="0" step="0.5" value="${x.cr}" aria-label="Credits for ${esc(x.c.name)}" style="width:64px"></td></tr>`).join("")}</table><p id="gpaout"><b>Overall: ${g==null?"n/a":g.toFixed(2)}</b></p><p class="meta">Uses your current Canvas grades and the credits you enter (default 1). Honors and AP weighting isn’t included.</p></div>`}
 function calv(){const{y,m}=cal,first=new Date(y,m,1),n=new Date(y,m+1,0).getDate();let cells="";
  for(let i=0;i<first.getDay();i++)cells+='<div class="cd e"></div>';
  for(let d=1;d<=n;d++){const k=y+"-"+String(m+1).padStart(2,"0")+"-"+String(d).padStart(2,"0"),L=S.items.filter(i=>i.d===k);cells+=`<button class="cd${k===off(0)?" td":""}${k===cal.sel?" sl":""}" data-day="${k}"><span>${d}</span>${L.slice(0,3).map(i=>`<i style="background:${co(i.c).c}"></i>`).join("")}</button>`}
  const sel=S.items.filter(i=>i.d===cal.sel);
  return `<h2>Calendar</h2><div class="ch"><button class="tab" data-cm="-1" aria-label="Previous month">‹</button><b>${first.toLocaleDateString([],{month:"long",year:"numeric"})}</b><button class="tab" data-cm="1" aria-label="Next month">›</button></div><div class="cg">${"SMTWTFS".split("").map(x=>`<small>${x}</small>`).join("")}${cells}</div><h3>${fd(cal.sel)}</h3>${sel.length?sel.map(row).join(""):'<div class="empty">Nothing due.</div>'}`}
 function todo(){let L=S.items.filter(i=>course==="all"||i.c===course);
- L=tab==="done"?L.filter(i=>i.done):tab==="late"?L.filter(i=>!i.done&&dd(i.d)<0):L.filter(i=>!i.done&&dd(i.d)>=0);L.sort((a,b)=>a.d.localeCompare(b.d));
+ L=tab==="done"?L.filter(i=>i.done):tab==="late"?L.filter(i=>!i.done&&dd(i.d)<0):L.filter(i=>!i.done&&dd(i.d)>=0);L.sort((a,b)=>V.pr?prio(b)-prio(a):a.d.localeCompare(b.d));
  const op=S.items.filter(i=>!i.done);
  return `<h2>To-Do</h2><div class="tabs">${[["up","Upcoming"],["late","Overdue ("+op.filter(i=>dd(i.d)<0).length+")"],["done","Done"]].map(([k,l])=>`<button class="tab" data-tab="${k}" aria-pressed="${tab===k}">${l}</button>`).join("")}</div>
- <div class="chips">${[{id:"all",name:"All courses",c:"var(--mut)"},...COURSES].map(c=>`<button class="chip" data-co="${esc(c.id)}" aria-pressed="${course===c.id}"><span class="dot" style="background:${c.c}"></span>${esc(c.name)}</button>`).join("")}</div>
- ${L.length?L.map(row).join(""):`<div class="empty">${tab==="done"?"Complete an assignment to earn XP.":"Nothing here."}</div>`}
+ <div class="chips"><button class="chip" data-pr="1" aria-pressed="${!!V.pr}">Priority order</button>${[{id:"all",name:"All courses",c:"var(--mut)"},...COURSES].map(c=>`<button class="chip" data-co="${esc(c.id)}" aria-pressed="${course===c.id}"><span class="dot" style="background:${c.c}"></span>${esc(c.name)}</button>`).join("")}</div>
+ ${L.length?(tab==="up"&&!V.pr?["Today","Tomorrow","This week","Later"].map(h=>{const g=L.filter(i=>bk(i)===h);return g.length?`<h3>${h}</h3>`+g.map(row).join(""):""}).join(""):L.map(row).join("")):`<div class="empty">${tab==="done"?"Nothing completed in Canvas yet.":"Nothing here."}</div>`}
  <details><summary>Add assignment</summary><div class="form"><input class="w" id="nt" placeholder="Assignment title" maxlength="80" aria-label="Title"><select id="nc" aria-label="Course"></select><input id="nd" type="date" aria-label="Due date" value="${off(7)}"><input id="np" type="number" min="1" max="1000" value="20" aria-label="Points"><button class="go" id="add">Add assignment</button></div></details>`}
 function set(){return `<h2>Settings</h2><div class="box"><b>Accent color</b><div class="sw">${ACC.map(a=>`<button data-ac="${a}" style="background:${a}" aria-pressed="${S.acc===a}" aria-label="Accent ${a}"></button>`).join("")}</div><p>More themes are coming.</p></div><div class="box"><b>Canvas</b><p>${S.canvas?"Connected to "+esc(S.canvas.url):"Not connected"}</p></div><button class="x" id="reset" style="font-size:14px">Reset demo data</button>`}
 function fillSel(){const s=$("#nc");if(s)s.innerHTML=COURSES.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}
-function rv(){$("#v").innerHTML=({dash,courses,cal:calv,todo,set,course:coursev})[V.v]();fillSel();nav()}
+function rv(){$("#v").innerHTML=({dash,courses,cal:calv,todo,set,course:coursev,up:updv,asg:asgv})[V.v]();fillSel();nav()}
 function stat(m,bad){const e=$("#cvs");e.textContent=m;e.style.color=bad?"var(--bad)":"var(--mut)"}
 function openDlg(){$("#cu").value=S.canvas?S.canvas.url:"";$("#cp").value=S.canvas&&S.canvas.proxy||"";$("#ct").value=S.canvas?S.canvas.token:"";$("#cvoff").hidden=!S.canvas;stat(S.canvas?"Connected":"Not connected");$("#dlg").showModal()}
 async function api(base,tok,path){let out=[],u=base+path;
@@ -191,20 +228,22 @@ async function sync(){
   const {url,token,proxy}=S.canvas,first=!S.awarded,base=proxy||url;
   const cs=(await api(base,token,"/api/v1/courses?enrollment_state=active&include%5B%5D=total_scores&per_page=100")).filter(c=>c.name&&!c.access_restricted_by_date);
   const courses=cs.map((c,i)=>{const en=(c.enrollments||[]).find(e=>e.type==="student")||(c.enrollments||[])[0]||{};return{id:"c"+c.id,cid:c.id,name:c.name,code:c.course_code,c:PAL[i%PAL.length],score:en.computed_current_score,grade:en.computed_current_grade}});
+  const me=(await api(base,token,"/api/v1/users/self/profile").catch(()=>[]))[0];if(me&&(me.short_name||me.name))S.fn=(me.short_name||me.name).split(" ")[0];
   const lists=await Promise.all(cs.map(c=>api(base,token,`/api/v1/courses/${c.id}/assignments?include%5B%5D=submission&per_page=100`).catch(()=>[])));
-  const old=Object.fromEntries(S.items.map(i=>[i.id,i])),aw=S.awarded||(S.awarded={}),items=[];let gain=0;
+  const old=Object.fromEntries(S.items.map(i=>[i.id,i])),items=[];let cx=0;
   lists.forEach((L,k)=>L.forEach(a=>{if(!a.due_at||a.published===false)return;
    const id="cv"+a.id,o=old[id],s=a.submission||{},cd=!!s.submitted_at||s.workflow_state==="graded";
-   const it={id,t:a.name,c:courses[k].id,d:iso(new Date(a.due_at)),p:Math.round(a.points_possible||0)||1,pt:a.points_possible,sc:s.score,u:a.html_url,done:(o&&o.done)||cd?1:0,at:o&&o.at};
+   const it={id,t:a.name,c:courses[k].id,d:iso(new Date(a.due_at)),p:Math.round(a.points_possible||0)||1,pt:a.points_possible,sc:s.score,u:a.html_url,aid:a.id,cid:cs[k].id,ga:s.graded_at,ms:s.missing?1:0,ty:a.submission_types||[],gid:a.assignment_group_id,done:cd?1:0,at:o&&o.at};
    if(it.done&&!it.at)it.at=iso(new Date(s.submitted_at||Date.now()));
-   if(o&&o.done)aw[id]=1;
-   if(cd&&!aw[id]){aw[id]=1;if(!first){S.xp+=worth(it);gain+=worth(it)}}
+   
+   if(cd)cx+=worth(it)+(s.submitted_at&&new Date(s.submitted_at)<new Date(a.due_at)-864e5?5:0);
    items.push(it)}));
+  const gain=S.cxp==null?0:cx-S.cxp;S.cxp=cx;
   const manual=S.items.filter(i=>typeof i.id==="number"&&i.id>10);
   COURSES=courses;S.courses=courses;S.items=items.concat(manual);S.off=0;
   S.canvas.at=new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
   save();bar();rv();stat("Synced "+items.length+" assignments from "+courses.length+" courses.");
-  if(gain)toast("+"+gain+" XP from Canvas");
+  if(gain>0)toast("+"+gain+" XP from Canvas");
   return true
  }catch(e){S.off=1;bar();stat(e instanceof TypeError?"Couldn't reach Canvas. Check the URL. If it is right, your school blocks browser requests, so add a Proxy URL.":e.message,1);return false}
  finally{busy=0}}
@@ -214,7 +253,7 @@ function connect(){let u=$("#cu").value.trim(),t=$("#ct").value.trim(),p=$("#cp"
  if(p){try{p=new URL(/^https?:/.test(p)?p:"https://"+p).origin}catch(e){stat("That proxy URL doesn't look right.",1);return}}
  K={};S.canvas={url:u,token:t,proxy:p};save();stat("Syncing…");
  sync().then(ok=>{if(ok)$("#dlg").close()})}
-function disconnect(){const xp=S.xp,acc=S.acc;S=seed();S.xp=xp;S.acc=acc;COURSES=DEF.slice();K={};save();bar();rv();$("#dlg").close();toast("Disconnected from Canvas")}
+function disconnect(){const m=S.mxp,acc=S.acc;S=seed();S.mxp=m;S.acc=acc;COURSES=DEF.slice();K={};save();bar();rv();$("#dlg").close();toast("Disconnected from Canvas")}
 document.addEventListener("click",e=>{
  const b=e.target.closest("button");if(!b)return;const D=b.dataset,id=b.id;
  if(D.nav){V.v=D.nav;V.cid=null;window.scrollTo(0,0)}
@@ -222,14 +261,21 @@ document.addEventListener("click",e=>{
  else if(D.ct){V.t=D.ct;V.mi=null}
  else if(D.mi)V.mi=D.mi;
  else if(D.mb)V.mi=null;
+ else if(D.ai){V.pv={v:V.v,cid:V.cid,t:V.t};V.v="asg";V.ai=D.ai;V.sc=0;V.dr=null;window.scrollTo(0,0)}
+ else if(D.ab)Object.assign(V,V.pv||{v:"dash"});
+ else if(D.gpa)V.gpa=!V.gpa;
+ else if(D.pr)V.pr=!V.pr;
+ else if(id==="ssub"){const b2=$("#sbd").value.trim(),t2=$("#sty").value;if(!b2){toast("Write something first");return}if(t2==="online_url"&&!/^https?:\/\//.test(b2)){toast("Enter a full link starting with https://");return}V.dr={t:t2,b:b2};V.sc=1}
+ else if(id==="scx")V.sc=0;
+ else if(id==="sgo"){const i=S.items.find(x=>String(x.id)===String(V.ai));b.disabled=true;submit(i,V.dr).then(()=>{V.sc=0;V.dr=null;K={};toast("Submitted to Canvas");return sync()}).then(()=>rv()).catch(er=>{V.sc=0;toast(er.message);rv()});return}
  else if(D.tab)tab=D.tab;
  else if(D.co)course=D.co;
  else if(D.ac)S.acc=D.ac;
  else if(D.cm){let m=cal.m+ +D.cm,y=cal.y;if(m<0){m=11;y--}if(m>11){m=0;y++}cal.m=m;cal.y=y}
  else if(D.day)cal.sel=D.day;
  else if(D.t){const i=S.items.find(x=>String(x.id)===D.t);
-  if(!i.done){const early=dd(i.d)>0?5:0,g=worth(i)+early,lv=Math.floor(S.xp/100);i.done=1;i.at=iso(new Date());S.xp+=g;toast(Math.floor(S.xp/100)>lv?"Level up! Level "+(Math.floor(S.xp/100)+1):"+"+g+" XP"+(early?" (early bonus)":""))}
-  else{i.done=0;S.xp=Math.max(0,S.xp-worth(i)-(dd(i.d)>0?5:0))}
+  if(!i.done){const early=dd(i.d)>0?5:0,g=worth(i)+early,lv=Math.floor(XP()/100);i.done=1;i.at=iso(new Date());S.mxp=(S.mxp||0)+g;toast(Math.floor(XP()/100)>lv?"Level up! Level "+(Math.floor(XP()/100)+1):"+"+g+" XP"+(early?" (early bonus)":""))}
+  else{i.done=0;S.mxp=Math.max(0,(S.mxp||0)-worth(i)-(dd(i.d)>0?5:0))}
   b.classList.add("pop");b.textContent=i.done?"✓":"";b.closest(".item").classList.toggle("done",!!i.done);save();bar();setTimeout(rv,380);return}
  else if(D.del){b.closest(".item").classList.add("out");setTimeout(()=>{S.items=S.items.filter(x=>x.id!=D.del);save();rv()},200);return}
  else if(id==="add"){const t=$("#nt").value.trim(),d=$("#nd").value;if(!t||!d){toast("Add a title and due date");return}
@@ -241,6 +287,7 @@ document.addEventListener("click",e=>{
  else if(id==="reset"){S=seed();COURSES=DEF.slice();K={}}
  else return;
  save();bar();rv()});
+document.addEventListener("input",e=>{const D=e.target.dataset;if(D.w!==undefined){W[D.w]=e.target.value;$("#wiout").textContent=wiTxt(co(V.cid))}else if(D.cr!==undefined){S.cred=S.cred||{};S.cred[D.cr]=+e.target.value;save();const r=gpa().g;$("#gpaout").innerHTML="<b>Overall: "+(r==null?"n/a":r.toFixed(2))+"</b>"}});
 setInterval(()=>{if(!document.hidden)sync()},60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
 bar();rv();setTimeout(()=>sync(),50);
