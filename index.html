@@ -77,7 +77,7 @@ dialog::backdrop{background:rgba(10,12,30,.5)}
 #toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--ac);color:#fff;font-weight:700;padding:10px 18px;border-radius:99px;opacity:0;transition:opacity .25s,transform .45s cubic-bezier(.34,1.56,.64,1);pointer-events:none;z-index:9}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
-@media (max-width:720px){.rail{top:auto;right:0;width:auto;flex-direction:row;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));justify-content:space-around}.rail button{width:auto;flex:1}.wrap{margin-left:0;padding:14px 14px 90px}.dash,.cwrap{grid-template-columns:1fr}.cn{flex-direction:row;overflow-x:auto}.cn button{white-space:nowrap}}
+@media (max-width:720px){.rail{top:auto;right:0;width:auto;flex-direction:row;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));justify-content:space-around}.rail button{width:auto;flex:1;font-size:10px}.wrap{margin-left:0;padding:14px 14px 90px}.dash,.cwrap{grid-template-columns:1fr}.cn{flex-direction:row;overflow-x:auto}.cn button{white-space:nowrap}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style></head><body>
 <nav class="rail" id="rail"></nav>
@@ -96,10 +96,10 @@ dialog::backdrop{background:rgba(10,12,30,.5)}
  <button class="x" id="cvoff" hidden style="color:var(--bad);font-size:14px">Disconnect</button>
  <div id="cvs" class="meta" role="status" aria-live="polite"></div>
 </div>
-<p class="meta">Your token stays in this browser and is only sent to your Canvas URL, or to your proxy if you add one. While this tab is open, it syncs every minute.</p></dialog>
+<p class="meta">Your token stays in this browser and is only sent to your Canvas URL, or to your proxy if you add one. While this tab is open, it syncs every 5 minutes.</p></dialog>
 <div id="toast" role="status"></div>
 <script>
-const $=s=>document.querySelector(s),KEY="questboard-v1";
+const $=s=>document.querySelector(s),KEY="questboard-v1",DEF_PX="https://questboard-proxy.realtvzx.workers.dev";
 const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const off=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)};
 const dd=s=>Math.round((new Date(s+"T00:00")-new Date(iso(new Date())+"T00:00"))/864e5);
@@ -122,7 +122,7 @@ const DEF=COURSES.slice();if(S.courses)COURSES=S.courses;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const co=id=>COURSES.find(c=>c.id===id)||COURSES[0];
 let tt;const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),1500)};
-const worth=i=>10+Math.round(i.p/2),XP=()=>(S.cxp||0)+(S.mxp||0);
+const worth=i=>10+Math.round(i.p/2),XP=()=>S.canvas?(S.cxp||0):(S.mxp||0);
 function streak(){const days=new Set(S.items.filter(i=>i.done).map(i=>i.at));let n=0,k=0;if(!days.has(off(0)))k=-1;while(days.has(off(k))){n++;k--}return n}
 const when=i=>{if(i.done)return"Done";const x=dd(i.d);return x<0?`<span class="late">${-x}d overdue</span>`:x===0?'<span class="soon">Due today</span>':x===1?"Due tomorrow":"Due "+fd(i.d)};
 const gr=c=>c.grade||(c.score!=null?c.score+"%":"");
@@ -131,14 +131,14 @@ function bar(){const x=XP(),lv=Math.floor(x/100)+1,into=x%100,sk=streak();
  $("#lvl").textContent=lv;$("#arc").style.strokeDashoffset=138.2*(1-into/100);
  $("#sub").textContent="Level "+lv+" · "+into+"/100 XP"+(sk?" · "+sk+"-day streak":"");
  $("#cv").textContent=S.canvas?(S.off?"Canvas · retrying":"Canvas · "+(S.canvas.at||"connecting")):"Connect Canvas"}
-function nav(){$("#rail").innerHTML=[["dash","⌂","Dashboard"],["courses","▤","Courses"],["cal","▦","Calendar"],["todo","✓","To-Do"],["up","◉","Updates"],["set","⚙","Settings"]].map(([k,g,l])=>`<button data-nav="${k}" aria-pressed="${V.v===k||(V.v==="course"&&k==="courses")}"><b>${g}</b>${l}</button>`).join("")}
+function nav(){$("#rail").innerHTML=[["dash","⌂","Dashboard"],["courses","▤","Courses"],["cal","▦","Calendar"],["todo","✓","To-Do"],["up","◉","Updates"],["lb","♛","Ranks"],["set","⚙","Settings"]].map(([k,g,l])=>`<button data-nav="${k}" aria-pressed="${V.v===k||(V.v==="course"&&k==="courses")}"><b>${g}</b>${l}</button>`).join("")}
 function row(i){const cl=co(i.c);return `<div class="item ${i.done?"done":""}" style="--c:${cl.c}">${typeof i.id==="number"?`<button class="chk" data-t="${esc(i.id)}" aria-label="Toggle complete">${i.done?"✓":""}</button>`:`<span class="chk" role="img" aria-label="${i.done?"Completed in Canvas":"Not completed"}">${i.done?"✓":""}</span>`}<div class="info"><div class="t">${i.aid?`<button class="lnk" data-ai="${esc(i.id)}">${esc(i.t)}</button>`:esc(i.t)}</div><div class="meta">${esc(cl.name)} · ${when(i)} · ${i.pt!=null?i.pt:i.p} pts${i.u?` · <a href="${safe(i.u)}" target="_blank" rel="noopener">Open in Canvas</a>`:""}</div></div><span class="xp">+${worth(i)} XP</span>${typeof i.id==="number"?`<button class="x" data-del="${i.id}" aria-label="Delete">×</button>`:""}</div>`}
 const open=()=>S.items.filter(i=>!i.done&&dd(i.d)>=0).sort((a,b)=>a.d.localeCompare(b.d));
 function dash(){const todo=open().slice(0,6),late=S.items.filter(i=>!i.done&&dd(i.d)<0).length;
  return `<div class="dash"><div><h2>${greet()}</h2><div class="cards">${COURSES.map(c=>{const n=S.items.filter(i=>i.c===c.id&&!i.done&&dd(i.d)>=0&&dd(i.d)<=7).length;return `<button class="cc" data-course="${esc(c.id)}"><div class="ban" style="background:${c.c}"></div><div class="cb"><b>${esc(c.name)}</b><span class="meta">${esc(c.code||"")}</span><span class="meta">${n} due this week${gr(c)?" · "+esc(gr(c)):""}</span></div></button>`}).join("")}</div></div>
  <aside class="side"><h3>To Do</h3>${late?`<div class="meta late">${late} overdue</div>`:""}${todo.length?todo.map(i=>`<div class="box"><b>${esc(i.t)}</b><div class="meta">${esc(co(i.c).name)} · ${when(i)}</div></div>`).join(""):'<div class="empty">Nothing coming up.</div>'}</aside></div>`}
 function courses(){return `<h2>All courses</h2><button class="go" data-gpa="1" style="padding:8px 14px;margin-bottom:12px">${V.gpa?"Hide GPA":"Calculate GPA"}</button>${V.gpa?gpav():""}${COURSES.map(c=>`<button class="item cc" style="--c:${c.c};width:100%;border-radius:12px" data-course="${esc(c.id)}"><div class="info"><div class="t">${esc(c.name)}</div><div class="meta">${esc(c.code||"")}</div></div><span class="xp">${esc(gr(c))}</span></button>`).join("")}`}
-function need(k,p){if(K[k])return K[k];if(!S.canvas||K["_"+k])return null;K["_"+k]=1;const {url,token,proxy}=S.canvas;api(proxy||url,token,p).then(d=>{K[k]=d}).catch(()=>{K[k]=[]}).finally(()=>rv());return null}
+function need(k,p){if(K[k])return K[k];if(!S.canvas||K["_"+k])return null;K["_"+k]=1;const {token}=S.canvas;api(S.canvas.proxy||DEF_PX,token,p).then(d=>{K[k]=d}).catch(()=>{K[k]=[]}).finally(()=>rv());return null}
 const wait=()=>`<div class="empty">${S.canvas?"Loading…":"Connect Canvas to see this."}</div>`;
 function coursev(){const c=co(V.cid),L=S.items.filter(i=>i.c===c.id).sort((a,b)=>a.d.localeCompare(b.d)),t=V.t;let h="";
  if(t==="home")h=`<div class="box"><b>Current grade</b><p>${esc(gr(c))||"Not available"}</p></div><h3>Coming up</h3>${L.filter(i=>!i.done&&dd(i.d)>=0).slice(0,4).map(row).join("")||'<div class="empty">Nothing coming up.</div>'}${S.canvas&&c.cid?`<p><a href="${safe(S.canvas.url+"/courses/"+c.cid)}" target="_blank" rel="noopener">Open course in Canvas</a></p>`:""}`;
@@ -173,8 +173,8 @@ function updv(){const L=S.items.filter(i=>!i.done&&dd(i.d)<=7).sort((a,b)=>prio(
  return `<h2>Updates</h2><h3>Do these first</h3>${L.length?L.map(i=>`<div class="box"><b><button class="lnk" data-ai="${esc(i.id)}">${esc(i.t)}</button></b> <span class="xp">${SUM.test(i.t)?"Summative":"Formative"}</span>${i.ms?' <span class="late">Missing</span>':""}<div class="meta">${esc(co(i.c).name)} · ${when(i)} · ${i.pt!=null?i.pt:i.p} pts${co(i.c).score!=null?" · class grade "+esc(gr(co(i.c))):""}</div></div>`).join(""):'<div class="empty">You’re all caught up.</div>'}<p class="meta">Ranked by points, due date, your class grade, and whether it looks like a test or project.</p>
  <h3>Recently graded</h3>${g.length?g.map(i=>`<div class="box"><b>${esc(i.t)}</b><div class="meta">${esc(co(i.c).name)} · ${i.sc} / ${i.pt!=null?i.pt:i.p} · ${fd(i.ga)}</div></div>`).join(""):'<div class="empty">Nothing graded in the last two weeks.</div>'}
  <h3>Announcements</h3>${an===null?wait():an.length?an.map(a=>{const cc=COURSES.find(c=>"course_"+c.cid===a.context_code);return `<div class="box"><b>${esc(a.title)}</b> <span class="meta">${esc(cc?cc.name:"")} · ${fd(a.posted_at||a.created_at)}</span><p>${esc(txt(a.message).slice(0,300))}</p></div>`}).join(""):'<div class="empty">No recent announcements.</div>'}`}
-async function submit(i,d){const {url,token,proxy}=S.canvas,f=new URLSearchParams();f.set("submission[submission_type]",d.t);f.set(d.t==="online_url"?"submission[url]":"submission[body]",d.b);
- const r=await fetch((proxy||url)+`/api/v1/courses/${i.cid}/assignments/${i.aid}/submissions`,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/x-www-form-urlencoded"},body:f});
+async function submit(i,d){const {token}=S.canvas,f=new URLSearchParams();f.set("submission[submission_type]",d.t);f.set(d.t==="online_url"?"submission[url]":"submission[body]",d.b);
+ const r=await fetch((S.canvas.proxy||DEF_PX)+`/api/v1/courses/${i.cid}/assignments/${i.aid}/submissions`,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/x-www-form-urlencoded"},body:f});
  if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error((j.errors&&j.errors[0]&&j.errors[0].message)||"Canvas rejected the submission ("+r.status+").")}}
 function asgv(){const i=S.items.find(x=>String(x.id)===String(V.ai));if(!i)return"";const back='<button class="tab" data-ab="1">‹ Back</button>';
  const d=i.aid?need("as"+i.id,`/api/v1/courses/${i.cid}/assignments/${i.aid}?include%5B%5D=submission`):[];if(d===null)return back+wait();
@@ -197,6 +197,12 @@ const wiTxt=c=>{const v=wi(c);return v==null?"Not enough graded work yet.":v.toF
 const lg=c=>{const g=(c.grade||"").trim();return GP[g]!=null?g:c.score!=null?ltr(c.score):null};
 function gpa(){const L=COURSES.map(c=>({c,l:lg(c),cr:+((S.cred||{})[c.id]??1)})).filter(x=>x.l&&x.cr>0),t=L.reduce((a,x)=>a+x.cr,0);return{L,g:t?L.reduce((a,x)=>a+GP[x.l]*x.cr,0)/t:null}}
 function gpav(){const {L,g}=gpa();return `<div class="box"><b>GPA (4.0 scale)</b><table>${L.map(x=>`<tr><td>${esc(x.c.name)}</td><td>${x.l} · ${GP[x.l].toFixed(1)}</td><td><input class="wi" data-cr="${esc(x.c.id)}" type="number" min="0" step="0.5" value="${x.cr}" aria-label="Credits for ${esc(x.c.name)}" style="width:64px"></td></tr>`).join("")}</table><p id="gpaout"><b>Overall: ${g==null?"n/a":g.toFixed(2)}</b></p><p class="meta">Uses your current Canvas grades and the credits you enter (default 1). Honors and AP weighting isn’t included.</p></div>`}
+function lbpost(path,body){return fetch((S.canvas.proxy||DEF_PX)+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({token:S.canvas.token},body||{}))}).then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(({token:"Canvas rejected the token.",taken:"That nickname is taken.",badname:"Use 2 to 16 letters, numbers, spaces, dots, dashes or underscores."})[j.error]||"Leaderboard error ("+r.status+").");return j})}
+function lbload(){if(K.lbt||K._lbt)return K.lbt||null;K._lbt=1;fetch((S.canvas?S.canvas.proxy||DEF_PX:DEF_PX)+"/lb/top").then(r=>r.json()).then(j=>{K.lbt=j}).catch(()=>{K.lbt={top:[],err:1}}).finally(()=>{K._lbt=0;rv()});return null}
+function lbv(){const me=S.lb;let h="<h2>Leaderboard</h2>";if(!S.canvas)return h+'<div class="empty">Connect Canvas to join the leaderboard.</div>';
+ const d=lbload();
+ h+=`<div class="box"><b>Your level: ${Math.floor(XP()/100)+1}</b><p>${me?`Joined as <b>${esc(me.name)}</b>${me.rank?" · rank "+me.rank:""}. Only your nickname and level are shown.`:"Join to appear with a nickname and your level. Nothing else is shared."} Levels are calculated on the server from your Canvas submissions, so they can’t be edited.</p>${me?'<button class="x" id="lbleave" style="font-size:14px;color:var(--bad)">Leave leaderboard</button>':'<div class="form" style="grid-template-columns:1fr auto"><input id="lbn" placeholder="Choose a nickname" maxlength="16" aria-label="Nickname"><button class="go" id="lbjoin">Join</button></div>'}<div id="lbs" class="meta" role="status"></div></div>`;
+ return h+(d===null?wait():d.err?'<div class="empty">Couldn’t load the leaderboard.</div>':d.top.length?d.top.map(x=>`<div class="item" style="--c:${me&&x.n===me.name?"var(--ac)":"var(--ln)"}"><b style="min-width:28px">${x.r}</b><div class="info"><div class="t">${esc(x.n)}</div></div><span class="xp">Level ${x.l}</span></div>`).join(""):'<div class="empty">No one has joined yet.</div>')}
 function calv(){const{y,m}=cal,first=new Date(y,m,1),n=new Date(y,m+1,0).getDate();let cells="";
  for(let i=0;i<first.getDay();i++)cells+='<div class="cd e"></div>';
  for(let d=1;d<=n;d++){const k=y+"-"+String(m+1).padStart(2,"0")+"-"+String(d).padStart(2,"0"),L=S.items.filter(i=>i.d===k);cells+=`<button class="cd${k===off(0)?" td":""}${k===cal.sel?" sl":""}" data-day="${k}"><span>${d}</span>${L.slice(0,3).map(i=>`<i style="background:${co(i.c).c}"></i>`).join("")}</button>`}
@@ -211,7 +217,7 @@ function todo(){let L=S.items.filter(i=>course==="all"||i.c===course);
  <details><summary>Add assignment</summary><div class="form"><input class="w" id="nt" placeholder="Assignment title" maxlength="80" aria-label="Title"><select id="nc" aria-label="Course"></select><input id="nd" type="date" aria-label="Due date" value="${off(7)}"><input id="np" type="number" min="1" max="1000" value="20" aria-label="Points"><button class="go" id="add">Add assignment</button></div></details>`}
 function set(){return `<h2>Settings</h2><div class="box"><b>Accent color</b><div class="sw">${ACC.map(a=>`<button data-ac="${a}" style="background:${a}" aria-pressed="${S.acc===a}" aria-label="Accent ${a}"></button>`).join("")}</div><p>More themes are coming.</p></div><div class="box"><b>Canvas</b><p>${S.canvas?"Connected to "+esc(S.canvas.url):"Not connected"}</p></div><button class="x" id="reset" style="font-size:14px">Reset demo data</button>`}
 function fillSel(){const s=$("#nc");if(s)s.innerHTML=COURSES.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}
-function rv(){$("#v").innerHTML=({dash,courses,cal:calv,todo,set,course:coursev,up:updv,asg:asgv})[V.v]();fillSel();nav()}
+function rv(){$("#v").innerHTML=({dash,courses,cal:calv,todo,set,course:coursev,up:updv,lb:lbv,asg:asgv})[V.v]();fillSel();nav()}
 function stat(m,bad){const e=$("#cvs");e.textContent=m;e.style.color=bad?"var(--bad)":"var(--mut)"}
 function openDlg(){$("#cu").value=S.canvas?S.canvas.url:"";$("#cp").value=S.canvas&&S.canvas.proxy||"";$("#ct").value=S.canvas?S.canvas.token:"";$("#cvoff").hidden=!S.canvas;stat(S.canvas?"Connected":"Not connected");$("#dlg").showModal()}
 async function api(base,tok,path){let out=[],u=base+path;
@@ -225,7 +231,7 @@ let busy=0;
 async function sync(){
  if(!S.canvas||busy)return;busy=1;
  try{
-  const {url,token,proxy}=S.canvas,first=!S.awarded,base=proxy||url;
+  const {url,token}=S.canvas,first=!S.awarded,base=S.canvas.proxy||DEF_PX;
   const cs=(await api(base,token,"/api/v1/courses?enrollment_state=active&include%5B%5D=total_scores&per_page=100")).filter(c=>c.name&&!c.access_restricted_by_date);
   const courses=cs.map((c,i)=>{const en=(c.enrollments||[]).find(e=>e.type==="student")||(c.enrollments||[])[0]||{};return{id:"c"+c.id,cid:c.id,name:c.name,code:c.course_code,c:PAL[i%PAL.length],score:en.computed_current_score,grade:en.computed_current_grade}});
   const me=(await api(base,token,"/api/v1/users/self/profile").catch(()=>[]))[0];if(me&&(me.short_name||me.name))S.fn=(me.short_name||me.name).split(" ")[0];
@@ -244,6 +250,7 @@ async function sync(){
   S.canvas.at=new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
   save();bar();rv();stat("Synced "+items.length+" assignments from "+courses.length+" courses.");
   if(gain>0)toast("+"+gain+" XP from Canvas");
+  if(S.lb&&(gain!==0||Date.now()-(S.lb.t||0)>216e5))lbpost("/lb/sync").then(j=>{S.lb.rank=j.rank;S.lb.t=Date.now();save()}).catch(()=>{});
   return true
  }catch(e){S.off=1;bar();stat(e instanceof TypeError?"Couldn't reach Canvas. Check the URL. If it is right, your school blocks browser requests, so add a Proxy URL.":e.message,1);return false}
  finally{busy=0}}
@@ -253,10 +260,10 @@ function connect(){let u=$("#cu").value.trim(),t=$("#ct").value.trim(),p=$("#cp"
  if(p){try{p=new URL(/^https?:/.test(p)?p:"https://"+p).origin}catch(e){stat("That proxy URL doesn't look right.",1);return}}
  K={};S.canvas={url:u,token:t,proxy:p};save();stat("Syncing…");
  sync().then(ok=>{if(ok)$("#dlg").close()})}
-function disconnect(){const m=S.mxp,acc=S.acc;S=seed();S.mxp=m;S.acc=acc;COURSES=DEF.slice();K={};save();bar();rv();$("#dlg").close();toast("Disconnected from Canvas")}
+function disconnect(){if(S.lb&&S.canvas)lbpost("/lb/leave").catch(()=>{});const m=S.mxp,acc=S.acc;S=seed();S.mxp=m;S.acc=acc;COURSES=DEF.slice();K={};save();bar();rv();$("#dlg").close();toast("Disconnected from Canvas")}
 document.addEventListener("click",e=>{
  const b=e.target.closest("button");if(!b)return;const D=b.dataset,id=b.id;
- if(D.nav){V.v=D.nav;V.cid=null;window.scrollTo(0,0)}
+ if(D.nav){V.v=D.nav;V.cid=null;window.scrollTo(0,0);if(D.nav==="lb")K.lbt=null}
  else if(D.course){V.v="course";V.cid=D.course;V.t="home";V.mi=null}
  else if(D.ct){V.t=D.ct;V.mi=null}
  else if(D.mi)V.mi=D.mi;
@@ -266,6 +273,8 @@ document.addEventListener("click",e=>{
  else if(D.gpa)V.gpa=!V.gpa;
  else if(D.pr)V.pr=!V.pr;
  else if(id==="ssub"){const b2=$("#sbd").value.trim(),t2=$("#sty").value;if(!b2){toast("Write something first");return}if(t2==="online_url"&&!/^https?:\/\//.test(b2)){toast("Enter a full link starting with https://");return}V.dr={t:t2,b:b2};V.sc=1}
+ else if(id==="lbjoin"){const n=$("#lbn").value.trim();$("#lbs").textContent="Joining…";lbpost("/lb/sync",{name:n}).then(j=>{S.lb={name:j.name,rank:j.rank,t:Date.now()};save();K.lbt=null;rv()}).catch(er=>{$("#lbs").textContent=er.message;$("#lbs").style.color="var(--bad)"});return}
+ else if(id==="lbleave"){lbpost("/lb/leave").then(()=>{S.lb=null;save();K.lbt=null;rv()}).catch(er=>toast(er.message));return}
  else if(id==="scx")V.sc=0;
  else if(id==="sgo"){const i=S.items.find(x=>String(x.id)===String(V.ai));b.disabled=true;submit(i,V.dr).then(()=>{V.sc=0;V.dr=null;K={};toast("Submitted to Canvas");return sync()}).then(()=>rv()).catch(er=>{V.sc=0;toast(er.message);rv()});return}
  else if(D.tab)tab=D.tab;
@@ -274,7 +283,7 @@ document.addEventListener("click",e=>{
  else if(D.cm){let m=cal.m+ +D.cm,y=cal.y;if(m<0){m=11;y--}if(m>11){m=0;y++}cal.m=m;cal.y=y}
  else if(D.day)cal.sel=D.day;
  else if(D.t){const i=S.items.find(x=>String(x.id)===D.t);
-  if(!i.done){const early=dd(i.d)>0?5:0,g=worth(i)+early,lv=Math.floor(XP()/100);i.done=1;i.at=iso(new Date());S.mxp=(S.mxp||0)+g;toast(Math.floor(XP()/100)>lv?"Level up! Level "+(Math.floor(XP()/100)+1):"+"+g+" XP"+(early?" (early bonus)":""))}
+  if(!i.done){const early=dd(i.d)>0?5:0,g=worth(i)+early,lv=Math.floor(XP()/100);i.done=1;i.at=iso(new Date());S.mxp=(S.mxp||0)+g;toast(Math.floor(XP()/100)>lv?"Level up! Level "+(Math.floor(XP()/100)+1):S.canvas?"Marked done":"+"+g+" XP"+(early?" (early bonus)":""))}
   else{i.done=0;S.mxp=Math.max(0,(S.mxp||0)-worth(i)-(dd(i.d)>0?5:0))}
   b.classList.add("pop");b.textContent=i.done?"✓":"";b.closest(".item").classList.toggle("done",!!i.done);save();bar();setTimeout(rv,380);return}
  else if(D.del){b.closest(".item").classList.add("out");setTimeout(()=>{S.items=S.items.filter(x=>x.id!=D.del);save();rv()},200);return}
@@ -286,9 +295,16 @@ document.addEventListener("click",e=>{
  else if(id==="cvoff"){disconnect();return}
  else if(id==="reset"){S=seed();COURSES=DEF.slice();K={}}
  else return;
- save();bar();rv()});
+ save();bar();if(!push())rv()});
 document.addEventListener("input",e=>{const D=e.target.dataset;if(D.w!==undefined){W[D.w]=e.target.value;$("#wiout").textContent=wiTxt(co(V.cid))}else if(D.cr!==undefined){S.cred=S.cred||{};S.cred[D.cr]=+e.target.value;save();const r=gpa().g;$("#gpaout").innerHTML="<b>Overall: "+(r==null?"n/a":r.toFixed(2))+"</b>"}});
-setInterval(()=>{if(!document.hidden)sync()},60000);
+setInterval(()=>{if(!document.hidden)sync()},300000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
-bar();rv();setTimeout(()=>sync(),50);
+function hs(){return V.v==="course"?"#/course/"+encodeURIComponent(V.cid)+"/"+V.t+(V.mi?"/"+encodeURIComponent(V.mi):""):V.v==="asg"?"#/asg/"+encodeURIComponent(V.ai):"#/"+V.v}
+function fromHash(){const p=location.hash.slice(2).split("/").map(x=>{try{return decodeURIComponent(x)}catch(e){return x}}),v=p[0]||"dash";
+ if(v==="course"&&p[1]){V.v="course";V.cid=p[1];V.t=p[2]||"home";V.mi=p[3]||null}
+ else if(v==="asg"&&p[1]){V.v="asg";V.ai=p[1];V.sc=0;V.dr=null}
+ else{V.v=["dash","courses","cal","todo","set","up","lb"].includes(v)?v:"dash";V.cid=null}}
+function push(){const h=hs();if(h===location.hash||(!location.hash&&h==="#/dash"))return false;try{location.hash=h;return location.hash===h}catch(e){return false}}
+addEventListener("hashchange",()=>{fromHash();window.scrollTo(0,0);bar();rv()});
+fromHash();bar();rv();setTimeout(()=>sync(),50);
 </script></body></html>
