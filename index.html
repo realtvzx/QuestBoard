@@ -76,6 +76,19 @@ dialog::backdrop{background:rgba(10,12,30,.5)}
 .dh{display:flex;justify-content:space-between;align-items:center;font-size:18px;margin-bottom:8px}
 #toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--ac);color:#fff;font-weight:700;padding:10px 18px;border-radius:99px;opacity:0;transition:opacity .25s,transform .45s cubic-bezier(.34,1.56,.64,1);pointer-events:none;z-index:9}
 #toast.on{opacity:1;transform:translate(-50%,0)}
+.rail{animation:railin .6s cubic-bezier(.22,1,.36,1) both}
+@keyframes railin{from{transform:translateX(-100%)}}@keyframes railup{from{transform:translateY(100%)}}
+.bar{animation:rise .6s .1s both cubic-bezier(.22,1,.36,1)}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+.enter .cc,.enter .item,.enter .box,.enter h3,.enter .rich{animation:rise .5s both cubic-bezier(.22,1,.36,1)}
+.enter :nth-child(2){animation-delay:.04s}.enter :nth-child(3){animation-delay:.08s}.enter :nth-child(4){animation-delay:.12s}.enter :nth-child(5){animation-delay:.16s}.enter :nth-child(6){animation-delay:.2s}.enter :nth-child(7){animation-delay:.24s}.enter :nth-child(8){animation-delay:.28s}.enter :nth-child(n+9){animation-delay:.32s}
+.rail button b{transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
+.rail button:hover{background:rgba(255,255,255,.07);color:#fff}.rail button:hover b{transform:scale(1.18)}.rail button:active{transform:scale(.94)}
+.ring b.bump{animation:bump .6s cubic-bezier(.34,1.56,.64,1)}@keyframes bump{40%{transform:scale(1.4)}}
+dialog[open]{animation:popin .32s cubic-bezier(.34,1.56,.64,1)}@keyframes popin{from{opacity:0;transform:scale(.94) translateY(10px)}}
+dialog[open]::backdrop{animation:fade .25s}@keyframes fade{from{opacity:0}}
+.sk{height:58px;border-radius:12px;margin-bottom:8px;border:1px solid var(--ln);background:linear-gradient(90deg,var(--card) 25%,var(--ln) 50%,var(--card) 75%);background-size:200% 100%;animation:shim 1.3s infinite linear}@keyframes shim{to{background-position:-200% 0}}
+@media (max-width:720px){.rail{animation-name:railup}}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 @media (max-width:720px){.rail{top:auto;right:0;width:auto;flex-direction:row;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));justify-content:space-around}.rail button{width:auto;flex:1;font-size:10px}.wrap{margin-left:0;padding:14px 14px 90px}.dash,.cwrap{grid-template-columns:1fr}.cn{flex-direction:row;overflow-x:auto}.cn button{white-space:nowrap}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
@@ -85,6 +98,7 @@ dialog::backdrop{background:rgba(10,12,30,.5)}
  <div class="bar"><div class="ring"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="22" fill="none" stroke="var(--ln)" stroke-width="5"/><circle id="arc" cx="26" cy="26" r="22" fill="none" stroke="var(--ac)" stroke-width="5" stroke-linecap="round" stroke-dasharray="138.2" stroke-dashoffset="138.2"/></svg><b id="lvl">1</b></div>
   <div><h1>QuestBoard</h1><p id="sub"></p></div>
   <button class="go sm" id="cv">Connect Canvas</button></div>
+ <div id="al"></div>
  <main id="v"></main>
 </div>
 <dialog id="dlg"><div class="dh"><b>Connect Canvas</b><button class="x" id="cvx" aria-label="Close">×</button></div>
@@ -92,6 +106,8 @@ dialog::backdrop{background:rgba(10,12,30,.5)}
  <label class="meta" for="cu">Canvas URL</label><input id="cu" placeholder="https://yourschool.instructure.com" autocomplete="off" spellcheck="false">
  <label class="meta" for="cp">Proxy URL (only if Canvas blocks the browser)</label><input id="cp" placeholder="https://questboard-proxy.you.workers.dev" autocomplete="off" spellcheck="false">
  <label class="meta" for="ct">Access token</label><input id="ct" type="password" placeholder="Paste your token" autocomplete="off">
+ <label class="meta" for="ce">Token expiry date (optional). You’ll get a reminder a week before.</label><input id="ce" type="date">
+ <a id="cl" href="#" target="_blank" rel="noopener" class="meta" hidden>Create a new token in Canvas</a>
  <button class="go" id="cvgo">Connect and sync</button>
  <button class="x" id="cvoff" hidden style="color:var(--bad);font-size:14px">Disconnect</button>
  <div id="cvs" class="meta" role="status" aria-live="polite"></div>
@@ -128,9 +144,11 @@ const when=i=>{if(i.done)return"Done";const x=dd(i.d);return x<0?`<span class="l
 const gr=c=>c.grade||(c.score!=null?c.score+"%":"");
 function bar(){const x=XP(),lv=Math.floor(x/100)+1,into=x%100,sk=streak();
  document.documentElement.style.setProperty("--ac",S.acc);
- $("#lvl").textContent=lv;$("#arc").style.strokeDashoffset=138.2*(1-into/100);
+ {const e=$("#lvl");if(lastLv!==null&&lastLv!==lv){e.classList.remove("bump");void e.offsetWidth;e.classList.add("bump")}lastLv=lv;e.textContent=lv}if(window._go)$("#arc").style.strokeDashoffset=138.2*(1-into/100);
  $("#sub").textContent="Level "+lv+" · "+into+"/100 XP"+(sk?" · "+sk+"-day streak":"");
- $("#cv").textContent=S.canvas?(S.off?"Canvas · retrying":"Canvas · "+(S.canvas.at||"connecting")):"Connect Canvas"}
+ $("#cv").textContent=S.canvas?(S.off?"Canvas · retrying":"Canvas · "+(S.canvas.at||"connecting")):"Connect Canvas";
+ const xd=S.canvas&&S.canvas.exp?dd(S.canvas.exp):null;
+ $("#al").innerHTML=S.canvas&&S.tokErr?'<div class="box" style="border-color:var(--bad)"><b>Your Canvas token stopped working.</b><p>It has probably expired. Create a new one and reconnect.</p><button class="go" id="cv2" style="padding:8px 14px">Reconnect</button></div>':xd!==null&&xd<=7?`<div class="box"><b>Your Canvas token ${xd<0?"has expired":xd===0?"expires today":"expires in "+xd+" day"+(xd===1?"":"s")}.</b><p>Create a new one before syncing stops.</p><button class="go" id="cv2" style="padding:8px 14px">Replace token</button></div>`:""}
 function nav(){$("#rail").innerHTML=[["dash","⌂","Dashboard"],["courses","▤","Courses"],["cal","▦","Calendar"],["todo","✓","To-Do"],["up","◉","Updates"],["lb","♛","Ranks"],["set","⚙","Settings"]].map(([k,g,l])=>`<button data-nav="${k}" aria-pressed="${V.v===k||(V.v==="course"&&k==="courses")}"><b>${g}</b>${l}</button>`).join("")}
 function row(i){const cl=co(i.c);return `<div class="item ${i.done?"done":""}" style="--c:${cl.c}">${typeof i.id==="number"?`<button class="chk" data-t="${esc(i.id)}" aria-label="Toggle complete">${i.done?"✓":""}</button>`:`<span class="chk" role="img" aria-label="${i.done?"Completed in Canvas":"Not completed"}">${i.done?"✓":""}</span>`}<div class="info"><div class="t">${i.aid?`<button class="lnk" data-ai="${esc(i.id)}">${esc(i.t)}</button>`:esc(i.t)}</div><div class="meta">${esc(cl.name)} · ${when(i)} · ${i.pt!=null?i.pt:i.p} pts${i.u?` · <a href="${safe(i.u)}" target="_blank" rel="noopener">Open in Canvas</a>`:""}</div></div><span class="xp">+${worth(i)} XP</span>${typeof i.id==="number"?`<button class="x" data-del="${i.id}" aria-label="Delete">×</button>`:""}</div>`}
 const open=()=>S.items.filter(i=>!i.done&&dd(i.d)>=0).sort((a,b)=>a.d.localeCompare(b.d));
@@ -139,7 +157,7 @@ function dash(){const todo=open().slice(0,6),late=S.items.filter(i=>!i.done&&dd(
  <aside class="side"><h3>To Do</h3>${late?`<div class="meta late">${late} overdue</div>`:""}${todo.length?todo.map(i=>`<div class="box"><b>${esc(i.t)}</b><div class="meta">${esc(co(i.c).name)} · ${when(i)}</div></div>`).join(""):'<div class="empty">Nothing coming up.</div>'}</aside></div>`}
 function courses(){return `<h2>All courses</h2><button class="go" data-gpa="1" style="padding:8px 14px;margin-bottom:12px">${V.gpa?"Hide GPA":"Calculate GPA"}</button>${V.gpa?gpav():""}${COURSES.map(c=>`<button class="item cc" style="--c:${c.c};width:100%;border-radius:12px" data-course="${esc(c.id)}"><div class="info"><div class="t">${esc(c.name)}</div><div class="meta">${esc(c.code||"")}</div></div><span class="xp">${esc(gr(c))}</span></button>`).join("")}`}
 function need(k,p){if(K[k])return K[k];if(!S.canvas||K["_"+k])return null;K["_"+k]=1;const {token}=S.canvas;api(S.canvas.proxy||DEF_PX,token,p).then(d=>{K[k]=d}).catch(()=>{K[k]=[]}).finally(()=>rv());return null}
-const wait=()=>`<div class="empty">${S.canvas?"Loading…":"Connect Canvas to see this."}</div>`;
+const wait=()=>S.canvas?'<div class="sk"></div><div class="sk"></div><div class="sk"></div>':'<div class="empty">Connect Canvas to see this.</div>';
 function coursev(){const c=co(V.cid),L=S.items.filter(i=>i.c===c.id).sort((a,b)=>a.d.localeCompare(b.d)),t=V.t;let h="";
  if(t==="home")h=`<div class="box"><b>Current grade</b><p>${esc(gr(c))||"Not available"}</p></div><h3>Coming up</h3>${L.filter(i=>!i.done&&dd(i.d)>=0).slice(0,4).map(row).join("")||'<div class="empty">Nothing coming up.</div>'}${S.canvas&&c.cid?`<p><a href="${safe(S.canvas.url+"/courses/"+c.cid)}" target="_blank" rel="noopener">Open course in Canvas</a></p>`:""}`;
  else if(t==="an"){const d=c.cid?need("an"+c.cid,"/api/v1/announcements?context_codes%5B%5D=course_"+c.cid+"&per_page=15"):[];h=d===null?wait():d.length?d.map(a=>`<div class="box"><b>${esc(a.title)}</b> <span class="meta">${fd(a.posted_at||a.created_at)}</span><p>${esc(txt(a.message).slice(0,400))}</p></div>`).join(""):'<div class="empty">No announcements.</div>'}
@@ -232,12 +250,13 @@ function todo(){let L=S.items.filter(i=>course==="all"||i.c===course);
  <details><summary>Add assignment</summary><div class="form"><input class="w" id="nt" placeholder="Assignment title" maxlength="80" aria-label="Title"><select id="nc" aria-label="Course"></select><input id="nd" type="date" aria-label="Due date" value="${off(7)}"><input id="np" type="number" min="1" max="1000" value="20" aria-label="Points"><button class="go" id="add">Add assignment</button></div></details>`}
 function set(){return `<h2>Settings</h2><div class="box"><b>Accent color</b><div class="sw">${ACC.map(a=>`<button data-ac="${a}" style="background:${a}" aria-pressed="${S.acc===a}" aria-label="Accent ${a}"></button>`).join("")}</div><p>More themes are coming.</p></div><div class="box"><b>Canvas</b><p>${S.canvas?"Connected to "+esc(S.canvas.url):"Not connected"}</p></div><button class="x" id="reset" style="font-size:14px">Reset demo data</button>`}
 function fillSel(){const s=$("#nc");if(s)s.innerHTML=COURSES.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}
-function rv(){$("#v").innerHTML=({dash,courses,cal:calv,todo,set,course:coursev,up:updv,lb:lbv,asg:asgv})[V.v]();fillSel();nav()}
+let lastRk="",lastLv=null;
+function rv(){const rk=[V.v,V.cid,V.t,V.mi,V.ai].join("|");$("#v").innerHTML=({dash,courses,cal:calv,todo,set,course:coursev,up:updv,lb:lbv,asg:asgv})[V.v]();fillSel();nav();if(rk!==lastRk){lastRk=rk;const e=$("#v");e.classList.remove("enter");void e.offsetWidth;e.classList.add("enter");clearTimeout(window._et);window._et=setTimeout(()=>e.classList.remove("enter"),900)}}
 function stat(m,bad){const e=$("#cvs");e.textContent=m;e.style.color=bad?"var(--bad)":"var(--mut)"}
-function openDlg(){$("#cu").value=S.canvas?S.canvas.url:"";$("#cp").value=S.canvas&&S.canvas.proxy||"";$("#ct").value=S.canvas?S.canvas.token:"";$("#cvoff").hidden=!S.canvas;stat(S.canvas?"Connected":"Not connected");$("#dlg").showModal()}
+function openDlg(){$("#cu").value=S.canvas?S.canvas.url:"";$("#cp").value=S.canvas&&S.canvas.proxy||"";$("#ct").value=S.canvas?S.canvas.token:"";$("#cvoff").hidden=!S.canvas;$("#ce").value=S.canvas&&S.canvas.exp||"";$("#cl").hidden=!S.canvas;if(S.canvas)$("#cl").href=S.canvas.url+"/profile/settings";stat(S.canvas?"Connected":"Not connected");$("#dlg").showModal()}
 async function api(base,tok,path){let out=[],u=base+path;
  for(let n=0;u&&n<10;n++){const r=await fetch(u,{headers:{Authorization:"Bearer "+tok}});
-  if(r.status===401)throw new Error("Canvas rejected the token. Create a new one and try again.");
+  if(r.status===401){const e=new Error("Canvas rejected the token. Create a new one and try again.");e.auth=1;throw e}
   if(!r.ok)throw new Error("Canvas returned an error ("+r.status+").");
   const j=await r.json();out=out.concat(j);
   const m=(r.headers.get("Link")||"").match(/<([^>]+)>;\s*rel="next"/);u=m?m[1]:null}
@@ -261,19 +280,19 @@ async function sync(){
    items.push(it)}));
   const gain=S.cxp==null?0:cx-S.cxp;S.cxp=cx;
   const manual=S.items.filter(i=>typeof i.id==="number"&&i.id>10);
-  COURSES=courses;S.courses=courses;S.items=items.concat(manual);S.off=0;
+  COURSES=courses;S.courses=courses;S.items=items.concat(manual);S.off=0;S.tokErr=0;
   S.canvas.at=new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
   save();bar();rv();stat("Synced "+items.length+" assignments from "+courses.length+" courses.");
   if(gain>0)toast("+"+gain+" XP from Canvas");
   {const L=S.lb||(S.lb={});if(!L.out&&(gain!==0||Date.now()-(L.t||0)>216e5))lbpost("/lb/sync").then(j=>{L.rank=j.rank;L.t=Date.now();save();K.lbt=null;if(V.v==="lb")rv()}).catch(()=>{})}
   return true
- }catch(e){S.off=1;bar();stat(e instanceof TypeError?"Couldn't reach Canvas. Check the URL. If it is right, your school blocks browser requests, so add a Proxy URL.":e.message,1);return false}
+ }catch(e){S.off=1;if(e.auth)S.tokErr=1;save();bar();stat(e instanceof TypeError?"Couldn't reach Canvas. Check the URL. If it is right, your school blocks browser requests, so add a Proxy URL.":e.message,1);return false}
  finally{busy=0}}
 function connect(){let u=$("#cu").value.trim(),t=$("#ct").value.trim(),p=$("#cp").value.trim();
  if(!u||!t){stat("Enter your Canvas URL and access token.",1);return}
  try{u=new URL(/^https?:/.test(u)?u:"https://"+u).origin}catch(e){stat("That URL doesn't look right.",1);return}
  if(p){try{p=new URL(/^https?:/.test(p)?p:"https://"+p).origin}catch(e){stat("That proxy URL doesn't look right.",1);return}}
- K={};S.canvas={url:u,token:t,proxy:p};save();stat("Syncing…");
+ K={};S.tokErr=0;S.canvas={url:u,token:t,proxy:p,exp:$("#ce").value};save();stat("Syncing…");
  sync().then(ok=>{if(ok)$("#dlg").close()})}
 function disconnect(){if(S.canvas)lbpost("/lb/leave").catch(()=>{});const m=S.mxp,acc=S.acc;S=seed();S.mxp=m;S.acc=acc;COURSES=DEF.slice();K={};save();bar();rv();$("#dlg").close();toast("Disconnected from Canvas")}
 document.addEventListener("click",e=>{
@@ -303,7 +322,7 @@ document.addEventListener("click",e=>{
  else if(D.del){b.closest(".item").classList.add("out");setTimeout(()=>{S.items=S.items.filter(x=>x.id!=D.del);save();rv()},200);return}
  else if(id==="add"){const t=$("#nt").value.trim(),d=$("#nd").value;if(!t||!d){toast("Add a title and due date");return}
   S.items.push({id:Date.now(),t,c:$("#nc").value,d,p:Math.max(1,+$("#np").value||1),done:0});toast("Assignment added")}
- else if(id==="cv"){openDlg();return}
+ else if(id==="cv"||id==="cv2"){openDlg();if(id==="cv2")$("#ct").value="";return}
  else if(id==="cvx"){$("#dlg").close();return}
  else if(id==="cvgo"){connect();return}
  else if(id==="cvoff"){disconnect();return}
@@ -320,5 +339,5 @@ function fromHash(){const p=location.hash.slice(2).split("/").map(x=>{try{return
  else{V.v=["dash","courses","cal","todo","set","up","lb"].includes(v)?v:"dash";V.cid=null}}
 function push(){const h=hs();if(h===location.hash||(!location.hash&&h==="#/dash"))return false;try{location.hash=h;return location.hash===h}catch(e){return false}}
 addEventListener("hashchange",()=>{fromHash();window.scrollTo(0,0);bar();rv()});
-fromHash();bar();rv();setTimeout(()=>sync(),50);
+fromHash();bar();rv();(window.requestAnimationFrame||setTimeout)(()=>(window.requestAnimationFrame||setTimeout)(()=>{window._go=1;bar()}));setTimeout(()=>sync(),50);
 </script></body></html>
