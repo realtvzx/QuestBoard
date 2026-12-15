@@ -9,10 +9,10 @@
 *{box-sizing:border-box}html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 ui-rounded,"Segoe UI",system-ui,sans-serif}
 button,select,input{font:inherit;color:inherit}
-.rail{position:fixed;left:0;top:0;bottom:0;width:78px;background:var(--rail);display:flex;flex-direction:column;align-items:center;gap:4px;padding:calc(14px + env(safe-area-inset-top,0px)) 6px 14px;z-index:5}
+.rail{position:fixed;left:0;top:0;bottom:0;width:78px;overflow-y:auto;scrollbar-width:none;background:var(--rail);display:flex;flex-direction:column;align-items:center;gap:4px;padding:calc(14px + env(safe-area-inset-top,0px)) 6px 14px;z-index:5}
 .rail button{width:100%;background:none;border:0;color:#aab0d0;padding:9px 2px;border-radius:10px;cursor:pointer;font-size:11px;display:grid;gap:2px;justify-items:center;transition:background-color .2s,color .2s}
 .rail button b{font-size:20px;line-height:1;font-weight:400}
-.rail button[aria-pressed=true]{background:rgba(255,255,255,.12);color:#fff;box-shadow:inset 3px 0 var(--ac)}
+.rail button[aria-pressed=true]{color:#fff}
 .wrap{margin-left:78px;max-width:1040px;padding:18px 20px 60px}
 .bar{display:flex;align-items:center;gap:12px;margin-bottom:18px}
 .bar h1{font-size:20px;margin:0}.bar p{margin:0;color:var(--mut);font-size:13px}
@@ -35,7 +35,7 @@ h2{font-size:20px;margin:0 0 12px}h3{font-size:16px;margin:16px 0 8px}
 .cwrap{display:grid;grid-template-columns:160px 1fr;gap:22px}
 .cn{display:flex;flex-direction:column;gap:2px}
 .cn button{background:none;border:0;text-align:left;padding:8px 10px;border-radius:8px;cursor:pointer;color:var(--mut)}
-.cn button[aria-pressed=true]{background:var(--card);color:var(--ac);font-weight:700;box-shadow:inset 3px 0 var(--ac)}
+.cn button[aria-pressed=true]{color:var(--ac);font-weight:700}
 .box{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:12px 14px;margin-bottom:10px}
 .box p{margin:6px 0 0;color:var(--mut);font-size:14px;overflow-wrap:anywhere}
 a{color:var(--ac)}
@@ -46,7 +46,7 @@ textarea{border:1px solid var(--ln);background:var(--bg);border-radius:10px;padd
 .rich{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:14px;overflow-wrap:anywhere;margin:10px 0}.rich img{max-width:100%;height:auto}.rich table{display:block;overflow-x:auto}
 .tabs,.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px}
 .tab,.chip{border:1px solid var(--ln);background:var(--card);border-radius:99px;padding:6px 14px;cursor:pointer;white-space:nowrap;transition:background-color .2s,border-color .2s,transform .15s}
-.tab[aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:#fff}
+.tab[aria-pressed=true]{background:transparent;border-color:var(--ac);color:#fff}
 .chip[aria-pressed=true]{border-color:var(--ac);box-shadow:inset 0 0 0 1px var(--ac)}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
 .item{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--ln);border-left:5px solid var(--c);border-radius:12px;padding:10px 12px;margin-bottom:8px;transition:transform .2s,opacity .2s}
@@ -89,8 +89,15 @@ dialog[open]{animation:popin .32s cubic-bezier(.34,1.56,.64,1)}@keyframes popin{
 dialog[open]::backdrop{animation:fade .25s}@keyframes fade{from{opacity:0}}
 .sk{height:58px;border-radius:12px;margin-bottom:8px;border:1px solid var(--ln);background:linear-gradient(90deg,var(--card) 25%,var(--ln) 50%,var(--card) 75%);background-size:200% 100%;animation:shim 1.3s infinite linear}@keyframes shim{to{background-position:-200% 0}}
 @media (max-width:720px){.rail{animation-name:railup}}
+.rail button{position:relative;z-index:1}
+.hl{position:absolute;left:0;top:0;width:0;height:0;border-radius:10px;background:rgba(255,255,255,.12);box-shadow:inset 3px 0 var(--ac);transition:transform .38s cubic-bezier(.22,1,.36,1),width .38s cubic-bezier(.22,1,.36,1),height .38s cubic-bezier(.22,1,.36,1),opacity .2s;pointer-events:none;opacity:0}
+.hl2{position:absolute;left:0;top:0;z-index:0;pointer-events:none;border-radius:99px;background:var(--ac);width:0;height:0}
+.cn .hl2{border-radius:8px;background:var(--card);box-shadow:inset 3px 0 var(--ac)}
+.tabs,.cn{position:relative}.tabs .tab,.cn button{position:relative;z-index:1}
+.rail button[data-n]::after{content:attr(data-n);position:absolute;top:2px;right:14px;min-width:16px;height:16px;border-radius:99px;background:var(--bad);color:#fff;font-size:10px;line-height:16px;text-align:center;padding:0 4px}
+@media (max-width:720px){.hl{box-shadow:inset 0 3px var(--ac)}}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
-@media (max-width:720px){.rail{top:auto;right:0;width:auto;flex-direction:row;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));justify-content:space-around}.rail button{width:auto;flex:1;font-size:10px}.wrap{margin-left:0;padding:14px 14px 90px}.dash,.cwrap{grid-template-columns:1fr}.cn{flex-direction:row;overflow-x:auto}.cn button{white-space:nowrap}}
+@media (max-width:720px){.rail{top:auto;right:0;width:auto;flex-direction:row;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));justify-content:space-around;overflow-x:auto}.rail button{width:auto;flex:1 0 62px;font-size:10px}.wrap{margin-left:0;padding:14px 14px 90px}.dash,.cwrap{grid-template-columns:1fr}.cn{flex-direction:row;overflow-x:auto}.cn button{white-space:nowrap}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style></head><body>
 <nav class="rail" id="rail"></nav>
@@ -149,7 +156,15 @@ function bar(){const x=XP(),lv=Math.floor(x/100)+1,into=x%100,sk=streak();
  $("#cv").textContent=S.canvas?(S.off?"Canvas · retrying":"Canvas · "+(S.canvas.at||"connecting")):"Connect Canvas";
  const xd=S.canvas&&S.canvas.exp?dd(S.canvas.exp):null;
  $("#al").innerHTML=S.canvas&&S.tokErr?'<div class="box" style="border-color:var(--bad)"><b>Your Canvas token stopped working.</b><p>It has probably expired. Create a new one and reconnect.</p><button class="go" id="cv2" style="padding:8px 14px">Reconnect</button></div>':xd!==null&&xd<=7?`<div class="box"><b>Your Canvas token ${xd<0?"has expired":xd===0?"expires today":"expires in "+xd+" day"+(xd===1?"":"s")}.</b><p>Create a new one before syncing stops.</p><button class="go" id="cv2" style="padding:8px 14px">Replace token</button></div>`:""}
-function nav(){$("#rail").innerHTML=[["dash","⌂","Dashboard"],["courses","▤","Courses"],["cal","▦","Calendar"],["todo","✓","To-Do"],["up","◉","Updates"],["lb","♛","Ranks"],["set","⚙","Settings"]].map(([k,g,l])=>`<button data-nav="${k}" aria-pressed="${V.v===k||(V.v==="course"&&k==="courses")}"><b>${g}</b>${l}</button>`).join("")}
+const NAVS=[["dash","⌂","Dashboard"],["courses","▤","Courses"],["cal","▦","Calendar"],["todo","✓","To-Do"],["up","◉","Updates"],["lb","♛","Ranks"],["fb","✎","Feedback"],["set","⚙","Settings"]];
+function nav(){const r=$("#rail");if(!r.querySelector(".hl"))r.innerHTML='<i class="hl"></i>'+NAVS.map(([k,g,l])=>`<button data-nav="${k}"><b>${g}</b>${l}</button>`).join("");
+ let on=null;r.querySelectorAll("button").forEach(b=>{const a=b.dataset.nav===V.v||(V.v==="course"&&b.dataset.nav==="courses");b.setAttribute("aria-pressed",a?"true":"false");if(a)on=b;if(b.dataset.nav==="fb"){if(S.fbn)b.setAttribute("data-n",S.fbn);else b.removeAttribute("data-n")}});
+ const h=r.querySelector(".hl");if(!h)return;if(!on){h.style.opacity=0;return}
+ const put=()=>{h.style.opacity=1;h.style.width=on.offsetWidth+"px";h.style.height=on.offsetHeight+"px";h.style.transform=`translate(${on.offsetLeft}px,${on.offsetTop}px)`};
+ if(!h.dataset.p){h.style.transition="none";put();void h.offsetWidth;h.style.transition="";h.dataset.p="1"}else put()}
+function slide(){document.querySelectorAll(".tabs,.cn").forEach(c=>{const on=c.querySelector("[aria-pressed=true]");if(!on)return;const k=c.className,n=[on.offsetLeft,on.offsetTop,on.offsetWidth,on.offsetHeight],p=HP[k]||n,h=document.createElement("i");h.className="hl2";c.prepend(h);
+ const put=a=>{h.style.transform=`translate(${a[0]}px,${a[1]}px)`;h.style.width=a[2]+"px";h.style.height=a[3]+"px"};
+ put(p);void h.offsetWidth;h.style.transition="transform .38s cubic-bezier(.22,1,.36,1),width .38s cubic-bezier(.22,1,.36,1),height .38s cubic-bezier(.22,1,.36,1)";put(n);HP[k]=n})}
 function row(i){const cl=co(i.c);return `<div class="item ${i.done?"done":""}" style="--c:${cl.c}">${typeof i.id==="number"?`<button class="chk" data-t="${esc(i.id)}" aria-label="Toggle complete">${i.done?"✓":""}</button>`:`<span class="chk" role="img" aria-label="${i.done?"Completed in Canvas":"Not completed"}">${i.done?"✓":""}</span>`}<div class="info"><div class="t">${i.aid?`<button class="lnk" data-ai="${esc(i.id)}">${esc(i.t)}</button>`:esc(i.t)}</div><div class="meta">${esc(cl.name)} · ${when(i)} · ${i.pt!=null?i.pt:i.p} pts${i.u?` · <a href="${safe(i.u)}" target="_blank" rel="noopener">Open in Canvas</a>`:""}</div></div><span class="xp">+${worth(i)} XP</span>${typeof i.id==="number"?`<button class="x" data-del="${i.id}" aria-label="Delete">×</button>`:""}</div>`}
 const open=()=>S.items.filter(i=>!i.done&&dd(i.d)>=0).sort((a,b)=>a.d.localeCompare(b.d));
 function dash(){const todo=open().slice(0,6),late=S.items.filter(i=>!i.done&&dd(i.d)<0).length;
@@ -216,7 +231,7 @@ const wiTxt=c=>{const v=wi(c);return v==null?"Not enough graded work yet.":v.toF
 const lg=c=>{const g=(c.grade||"").trim();return GP[g]!=null?g:c.score!=null?ltr(c.score):null};
 function gpa(){const L=COURSES.map(c=>({c,l:lg(c),cr:+((S.cred||{})[c.id]??1)})).filter(x=>x.l&&x.cr>0),t=L.reduce((a,x)=>a+x.cr,0);return{L,g:t?L.reduce((a,x)=>a+GP[x.l]*x.cr,0)/t:null}}
 function gpav(){const {L,g}=gpa();return `<div class="box"><b>GPA (4.0 scale)</b><table>${L.map(x=>`<tr><td>${esc(x.c.name)}</td><td>${x.l} · ${GP[x.l].toFixed(1)}</td><td><input class="wi" data-cr="${esc(x.c.id)}" type="number" min="0" step="0.5" value="${x.cr}" aria-label="Credits for ${esc(x.c.name)}" style="width:64px"></td></tr>`).join("")}</table><p id="gpaout"><b>Overall: ${g==null?"n/a":g.toFixed(2)}</b></p><p class="meta">Uses your current Canvas grades and the credits you enter (default 1). Honors and AP weighting isn’t included.</p></div>`}
-function lbpost(path,body){return fetch((S.canvas.proxy||DEF_PX)+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({token:S.canvas.token},body||{}))}).then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(({token:"Canvas rejected the token.",canvas:"The server couldn’t read your Canvas data.",taken:"That nickname is taken.",badname:"Use 2 to 16 letters, numbers, spaces, dots, dashes or underscores."})[j.error]||"Leaderboard error ("+r.status+").");return j})}
+function lbpost(path,body){return fetch((S.canvas.proxy||DEF_PX)+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({token:S.canvas.token},body||{}))}).then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(({token:"Canvas rejected the token.",canvas:"The server couldn’t read your Canvas data.",limit:"You’ve sent a lot of feedback today. Try again tomorrow.",empty:"Add a subject and a message.",forbidden:"Not allowed.",taken:"That nickname is taken.",badname:"Use 2 to 16 letters, numbers, spaces, dots, dashes or underscores."})[j.error]||"Leaderboard error ("+r.status+").");return j})}
 function lbload(){if(K.lbt||K._lbt)return K.lbt||null;K._lbt=1;const L=S.lb=S.lb||{};
  const pre=!L.out&&Date.now()-(L.t||0)>3e5?lbpost("/lb/sync").then(j=>{L.rank=j.rank;L.t=Date.now();save();return""}).catch(e=>e.message):Promise.resolve("");
  pre.then(err=>lbpost("/lb/top").then(j=>{K.lbt=j;K.lbe=err;L.out=j.out?1:0;if(j.rank)L.rank=j.rank})).catch(e=>{K.lbt={top:[],err:e.message}}).finally(()=>{K._lbt=0;rv()});return null}
@@ -236,6 +251,17 @@ function flv(c){const fo=c.cid?need("fo"+c.cid,"/api/v1/courses/"+c.cid+"/folder
  if(fo===null||fi===null)return wait();if(!fi.length)return'<div class="empty">No files, or your teacher hid the Files tool.</div>';
  const nm={},by={};fo.forEach(f=>{nm[f.id]=(f.full_name||"").replace(/^course files\/?/,"")||"Course files"});fi.forEach(f=>{(by[f.folder_id]=by[f.folder_id]||[]).push(f)});
  return Object.keys(by).sort((a,b)=>(nm[a]||"").localeCompare(nm[b]||"")).map(k=>`<h3>${esc(nm[k]||"Files")}</h3>`+by[k].map(f=>`<div class="box"><b>${f.url&&!f.locked_for_user?`<a href="${safe(f.url)}" target="_blank" rel="noopener">${esc(f.display_name)}</a>`:esc(f.display_name)}</b><div class="meta">${fsz(f.size||0)} · ${fd(f.modified_at||f.updated_at)}${f.locked_for_user?" · Locked":""}</div></div>`).join("")).join("")}
+function fbload(){if(K.fbd||K._fbd)return K.fbd||null;K._fbd=1;
+ lbpost("/fb/mine").then(async j=>{S.owner=j.owner?1:0;if(j.items.length)S.fbh=1;if(j.owner){try{K.fba=(await lbpost("/fb/all")).items}catch(e){K.fba=[]}}K.fbd=j;
+  if(j.unread)lbpost("/fb/read").catch(()=>{});S.fbn=j.owner?j.pending:0;save();nav()}).catch(e=>{K.fbd={items:[],err:e.message}}).finally(()=>{K._fbd=0;rv()});return null}
+function fbv(){let h="<h2>Feedback</h2>";if(!S.canvas)return h+'<div class="empty">Connect Canvas to send feedback.</div>';
+ const d=fbload(),dt=t=>fd(new Date(t).toISOString());
+ h+=`<div class="box"><b>Send feedback</b><div class="form" style="grid-template-columns:1fr"><input id="fbs" maxlength="80" placeholder="Subject" aria-label="Subject"><textarea id="fbm" rows="5" maxlength="2000" placeholder="What’s on your mind?" aria-label="Message"></textarea><label class="meta"><input type="checkbox" id="fba" style="width:auto"> Send anonymously (the developer won’t see your name)</label><button class="go" id="fbsend">Send</button></div><div id="fbst" class="meta" role="status"></div></div>`;
+ if(d===null)return h+wait();if(d.err)return h+`<div class="empty">${esc(d.err)}</div>`;
+ const card=(e,ow)=>`<div class="box"><b>${esc(e.s)}</b>${e.u?' <span class="xp">New reply</span>':""}<div class="meta">${ow?esc(e.n||"Anonymous")+" · ":e.a?"Sent anonymously · ":""}${dt(e.t)}</div><p style="color:var(--tx)">${esc(e.m)}</p>${e.r.map(r=>`<p style="border-left:3px solid var(--ac);padding-left:10px"><b>Developer</b> · ${dt(r.t)}<br>${esc(r.m)}</p>`).join("")}${ow?`<div class="form" style="grid-template-columns:1fr auto"><textarea rows="2" data-rp="${esc(e.id)}" placeholder="Write a reply" aria-label="Reply"></textarea><button class="go" data-rs="${esc(e.id)}">Reply</button></div>`:""}</div>`;
+ h+="<h3>Your feedback</h3>"+(d.items.length?d.items.map(e=>card(e,0)).join(""):'<div class="empty">You haven’t sent any feedback yet.</div>');
+ if(d.owner)h+="<h3>All feedback (owner)</h3>"+(K.fba&&K.fba.length?K.fba.map(e=>card(e,1)).join(""):'<div class="empty">No feedback yet.</div>');
+ return h+`<p class="meta">Your Canvas ID is ${esc(S.uid||"unknown")}. The site owner uses it for setup.</p>`}
 function calv(){const{y,m}=cal,first=new Date(y,m,1),n=new Date(y,m+1,0).getDate();let cells="";
  for(let i=0;i<first.getDay();i++)cells+='<div class="cd e"></div>';
  for(let d=1;d<=n;d++){const k=y+"-"+String(m+1).padStart(2,"0")+"-"+String(d).padStart(2,"0"),L=S.items.filter(i=>i.d===k);cells+=`<button class="cd${k===off(0)?" td":""}${k===cal.sel?" sl":""}" data-day="${k}"><span>${d}</span>${L.slice(0,3).map(i=>`<i style="background:${co(i.c).c}"></i>`).join("")}</button>`}
@@ -250,8 +276,12 @@ function todo(){let L=S.items.filter(i=>course==="all"||i.c===course);
  <details><summary>Add assignment</summary><div class="form"><input class="w" id="nt" placeholder="Assignment title" maxlength="80" aria-label="Title"><select id="nc" aria-label="Course"></select><input id="nd" type="date" aria-label="Due date" value="${off(7)}"><input id="np" type="number" min="1" max="1000" value="20" aria-label="Points"><button class="go" id="add">Add assignment</button></div></details>`}
 function set(){return `<h2>Settings</h2><div class="box"><b>Accent color</b><div class="sw">${ACC.map(a=>`<button data-ac="${a}" style="background:${a}" aria-pressed="${S.acc===a}" aria-label="Accent ${a}"></button>`).join("")}</div><p>More themes are coming.</p></div><div class="box"><b>Canvas</b><p>${S.canvas?"Connected to "+esc(S.canvas.url):"Not connected"}</p></div><button class="x" id="reset" style="font-size:14px">Reset demo data</button>`}
 function fillSel(){const s=$("#nc");if(s)s.innerHTML=COURSES.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}
-let lastRk="",lastLv=null;
-function rv(){const rk=[V.v,V.cid,V.t,V.mi,V.ai].join("|");$("#v").innerHTML=({dash,courses,cal:calv,todo,set,course:coursev,up:updv,lb:lbv,asg:asgv})[V.v]();fillSel();nav();if(rk!==lastRk){lastRk=rk;const e=$("#v");e.classList.remove("enter");void e.offsetWidth;e.classList.add("enter");clearTimeout(window._et);window._et=setTimeout(()=>e.classList.remove("enter"),900)}}
+let lastRk="",lastLv=null,lastSv="",HP={};
+const dk=e=>e.id||(e.dataset&&e.dataset.rp?"rp"+e.dataset.rp:"");
+const pick=k=>k.startsWith("rp")?document.querySelector('[data-rp="'+k.slice(2)+'"]'):$("#"+k);
+function keep(){const o={};document.querySelectorAll("#v textarea,#v input[id]").forEach(e=>{const k=dk(e);if(k)o[k]=e.type==="checkbox"?e.checked:e.value});const a=document.activeElement;o._f=a&&dk(a)||"";return o}
+function back(o){Object.keys(o).forEach(k=>{if(k==="_f")return;const e=pick(k);if(!e)return;if(e.type==="checkbox")e.checked=o[k];else e.value=o[k]});if(o._f){const e=pick(o._f);if(e&&e.focus)e.focus()}}
+function rv(){const rk=[V.v,V.cid,V.t,V.mi,V.ai].join("|"),dk0=keep();$("#v").innerHTML=({dash,courses,cal:calv,todo,set,course:coursev,up:updv,lb:lbv,fb:fbv,asg:asgv})[V.v]();fillSel();back(dk0);nav();{const sv=V.v+"|"+V.cid;if(sv!==lastSv){lastSv=sv;HP={}}}slide();if(rk!==lastRk){lastRk=rk;const e=$("#v");e.classList.remove("enter");void e.offsetWidth;e.classList.add("enter");clearTimeout(window._et);window._et=setTimeout(()=>e.classList.remove("enter"),900)}}
 function stat(m,bad){const e=$("#cvs");e.textContent=m;e.style.color=bad?"var(--bad)":"var(--mut)"}
 function openDlg(){$("#cu").value=S.canvas?S.canvas.url:"";$("#cp").value=S.canvas&&S.canvas.proxy||"";$("#ct").value=S.canvas?S.canvas.token:"";$("#cvoff").hidden=!S.canvas;$("#ce").value=S.canvas&&S.canvas.exp||"";$("#cl").hidden=!S.canvas;if(S.canvas)$("#cl").href=S.canvas.url+"/profile/settings";stat(S.canvas?"Connected":"Not connected");$("#dlg").showModal()}
 async function api(base,tok,path){let out=[],u=base+path;
@@ -268,7 +298,7 @@ async function sync(){
   const {url,token}=S.canvas,first=!S.awarded,base=S.canvas.proxy||DEF_PX;
   const cs=(await api(base,token,"/api/v1/courses?enrollment_state=active&include%5B%5D=total_scores&per_page=100")).filter(c=>c.name&&!c.access_restricted_by_date);
   const courses=cs.map((c,i)=>{const en=(c.enrollments||[]).find(e=>e.type==="student")||(c.enrollments||[])[0]||{};return{id:"c"+c.id,cid:c.id,name:c.name,code:c.course_code,c:PAL[i%PAL.length],score:en.computed_current_score,grade:en.computed_current_grade}});
-  const me=(await api(base,token,"/api/v1/users/self/profile").catch(()=>[]))[0];if(me&&(me.short_name||me.name))S.fn=(me.short_name||me.name).split(" ")[0];
+  const me=(await api(base,token,"/api/v1/users/self/profile").catch(()=>[]))[0];if(me&&(me.short_name||me.name))S.fn=(me.short_name||me.name).split(" ")[0];if(me&&me.id)S.uid=me.id;
   const lists=await Promise.all(cs.map(c=>api(base,token,`/api/v1/courses/${c.id}/assignments?include%5B%5D=submission&per_page=100`).catch(()=>[])));
   const old=Object.fromEntries(S.items.map(i=>[i.id,i])),items=[];let cx=0;
   lists.forEach((L,k)=>L.forEach(a=>{if(!a.due_at||a.published===false)return;
@@ -285,6 +315,7 @@ async function sync(){
   save();bar();rv();stat("Synced "+items.length+" assignments from "+courses.length+" courses.");
   if(gain>0)toast("+"+gain+" XP from Canvas");
   {const L=S.lb||(S.lb={});if(!L.out&&(gain!==0||Date.now()-(L.t||0)>216e5))lbpost("/lb/sync").then(j=>{L.rank=j.rank;L.t=Date.now();save();K.lbt=null;if(V.v==="lb")rv()}).catch(()=>{})}
+  if(S.fbh||S.owner)lbpost("/fb/mine").then(j=>{S.owner=j.owner?1:0;const n=j.owner?j.pending:j.unread;if(n>(S.fbn||0))toast(j.owner?"New feedback to review":"You have a reply to your feedback");S.fbn=n;save();nav()}).catch(()=>{});
   return true
  }catch(e){S.off=1;if(e.auth)S.tokErr=1;save();bar();stat(e instanceof TypeError?"Couldn't reach Canvas. Check the URL. If it is right, your school blocks browser requests, so add a Proxy URL.":e.message,1);return false}
  finally{busy=0}}
@@ -297,7 +328,7 @@ function connect(){let u=$("#cu").value.trim(),t=$("#ct").value.trim(),p=$("#cp"
 function disconnect(){if(S.canvas)lbpost("/lb/leave").catch(()=>{});const m=S.mxp,acc=S.acc;S=seed();S.mxp=m;S.acc=acc;COURSES=DEF.slice();K={};save();bar();rv();$("#dlg").close();toast("Disconnected from Canvas")}
 document.addEventListener("click",e=>{
  const b=e.target.closest("button");if(!b)return;const D=b.dataset,id=b.id;
- if(D.nav){V.v=D.nav;V.cid=null;window.scrollTo(0,0);if(D.nav==="lb")K.lbt=null}
+ if(D.nav){V.v=D.nav;V.cid=null;window.scrollTo(0,0);if(D.nav==="lb")K.lbt=null;if(D.nav==="fb")K.fbd=null}
  else if(D.course){V.v="course";V.cid=D.course;V.t="home";V.mi=null}
  else if(D.ct){V.t=D.ct;V.mi=null}
  else if(D.mi)V.mi=D.mi;
@@ -307,6 +338,8 @@ document.addEventListener("click",e=>{
  else if(D.gpa)V.gpa=!V.gpa;
  else if(D.pr)V.pr=!V.pr;
  else if(id==="ssub"){const b2=$("#sbd").value.trim(),t2=$("#sty").value;if(!b2){toast("Write something first");return}if(t2==="online_url"&&!/^https?:\/\//.test(b2)){toast("Enter a full link starting with https://");return}V.dr={t:t2,b:b2};V.sc=1}
+ else if(id==="fbsend"){const s1=$("#fbs").value.trim(),m1=$("#fbm").value.trim();if(!s1||!m1){$("#fbst").textContent="Add a subject and a message.";return}b.disabled=true;lbpost("/fb/send",{subject:s1,message:m1,anon:$("#fba").checked}).then(()=>{toast("Feedback sent");$("#fbs").value="";$("#fbm").value="";K.fbd=null;S.fbh=1;save();rv()}).catch(er=>{b.disabled=false;$("#fbst").textContent=er.message});return}
+ else if(D.rs){const t=document.querySelector('[data-rp="'+D.rs+'"]'),m1=t&&t.value.trim();if(!m1)return;b.disabled=true;lbpost("/fb/reply",{id:D.rs,message:m1}).then(()=>{toast("Reply sent");K.fbd=null;rv()}).catch(er=>{b.disabled=false;toast(er.message)});return}
  else if(id==="lbhide"||id==="lbshow"){const hide=id==="lbhide";lbpost("/lb/sync",{optout:hide}).then(j=>{S.lb=S.lb||{};S.lb.out=hide?1:0;S.lb.rank=j.rank;save();K.lbt=null;rv()}).catch(er=>toast(er.message));return}
  else if(id==="scx")V.sc=0;
  else if(id==="sgo"){const i=S.items.find(x=>String(x.id)===String(V.ai));b.disabled=true;submit(i,V.dr).then(()=>{V.sc=0;V.dr=null;K={};toast("Submitted to Canvas");return sync()}).then(()=>rv()).catch(er=>{V.sc=0;toast(er.message);rv()});return}
@@ -336,8 +369,8 @@ function hs(){return V.v==="course"?"#/course/"+encodeURIComponent(V.cid)+"/"+V.
 function fromHash(){const p=location.hash.slice(2).split("/").map(x=>{try{return decodeURIComponent(x)}catch(e){return x}}),v=p[0]||"dash";
  if(v==="course"&&p[1]){V.v="course";V.cid=p[1];V.t=p[2]||"home";V.mi=p[3]||null}
  else if(v==="asg"&&p[1]){V.v="asg";V.ai=p[1];V.sc=0;V.dr=null}
- else{V.v=["dash","courses","cal","todo","set","up","lb"].includes(v)?v:"dash";V.cid=null}}
+ else{V.v=["dash","courses","cal","todo","set","up","lb","fb"].includes(v)?v:"dash";V.cid=null}}
 function push(){const h=hs();if(h===location.hash||(!location.hash&&h==="#/dash"))return false;try{location.hash=h;return location.hash===h}catch(e){return false}}
 addEventListener("hashchange",()=>{fromHash();window.scrollTo(0,0);bar();rv()});
-fromHash();bar();rv();(window.requestAnimationFrame||setTimeout)(()=>(window.requestAnimationFrame||setTimeout)(()=>{window._go=1;bar()}));setTimeout(()=>sync(),50);
+fromHash();bar();rv();(window.requestAnimationFrame||setTimeout)(()=>(window.requestAnimationFrame||setTimeout)(()=>{window._go=1;bar()}));addEventListener("resize",nav);setTimeout(()=>sync(),50);
 </script></body></html>
